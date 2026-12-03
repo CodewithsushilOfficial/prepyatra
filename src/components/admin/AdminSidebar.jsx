@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -97,6 +97,11 @@ const ADMIN_GROUPS = [
 export default function AdminSidebar({ open, onClose, collapsed = false, userPermissions = [], userRole = 'ADMIN' }) {
   const pathname = usePathname();
   const [collapsedGroups, setCollapsedGroups] = useState({});
+  const [currentSearch, setCurrentSearch] = useState('');
+
+  useEffect(() => {
+    setCurrentSearch(window.location.search.replace(/^\?/, ''));
+  }, [pathname]);
 
   const toggleGroup = (groupId) => {
     setCollapsedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
@@ -111,11 +116,11 @@ export default function AdminSidebar({ open, onClose, collapsed = false, userPer
 
   const sidebarContent = (
     <aside
-      className={`flex flex-col h-full border-r border-[#27272A] bg-[#111111] transition-all duration-200 ${
-        collapsed ? 'w-17' : 'w-64'
+      className={`flex flex-col h-full border-r border-(--line) bg-(--panel) transition-all duration-200 ${
+        collapsed ? 'w-17' : 'w-72'
       }`}
     >
-      <div className="h-14 px-3.5 flex items-center justify-between border-b border-[#27272A] shrink-0">
+      <div className="h-14 px-3.5 flex items-center justify-between border-b border-(--line) shrink-0">
         {!collapsed ? (
           <Logo href="/admin/dashboard" size="sm" subtitle="Control Center" />
         ) : (
@@ -169,8 +174,8 @@ export default function AdminSidebar({ open, onClose, collapsed = false, userPer
                     const Icon = item.icon;
                     const [baseHref, query] = item.href.split('?');
                     const active = query
-                      ? pathname === baseHref && typeof window !== 'undefined' && window.location.search === `?${query}`
-                      : pathname === baseHref ||
+                      ? pathname === baseHref && currentSearch === query
+                      : (pathname === baseHref && !currentSearch) ||
                         (baseHref !== '/admin/dashboard' &&
                           baseHref !== '/admin/questions' &&
                           baseHref !== '/admin/website' &&
@@ -183,7 +188,7 @@ export default function AdminSidebar({ open, onClose, collapsed = false, userPer
                           href={item.href}
                           onClick={onClose}
                           title={collapsed ? item.label : undefined}
-                          className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                             active
                               ? 'bg-[#22C55E] text-black font-semibold'
                               : 'text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1D]'

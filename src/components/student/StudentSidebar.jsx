@@ -153,7 +153,7 @@ export default function StudentSidebar({ open, onClose, collapsed = false, onTog
                   const active =
                     item.href === '/dashboard'
                       ? pathname === '/dashboard'
-                      : pathname.startsWith(item.href);
+                      : pathname === item.href || pathname.startsWith(item.href + '/');
 
                   return (
                     <li key={item.href}>
@@ -161,7 +161,7 @@ export default function StudentSidebar({ open, onClose, collapsed = false, onTog
                         href={item.href}
                         onClick={isMobile ? onClose : undefined}
                         title={isCollapsed ? item.label : undefined}
-                        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                        className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                           isCollapsed ? 'justify-center' : ''
                         } ${
                           active

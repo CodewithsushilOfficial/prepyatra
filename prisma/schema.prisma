@@ -510,17 +510,37 @@ model PlaylistVideo {
 }
 
 model Role {
-  id          String        @id @default(uuid()) @db.Uuid
-  name        String        @unique
-  slug        String        @unique
+  id          String         @id @default(uuid()) @db.Uuid
+  name        String         @unique
+  slug        String         @unique
+  category    String         @default("Development")
   description String?
-  status      ContentStatus @default(PUBLISHED)
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
+  status      ContentStatus  @default(PUBLISHED)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
   skills      RoleSkill[]
   roadmaps    RoleRoadmap[]
+  questions   RoleQuestion[]
 
   @@map("roles")
+}
+
+model RoleQuestion {
+  id           String        @id @default(uuid()) @db.Uuid
+  roleId       String        @map("role_id") @db.Uuid
+  title        String
+  answer       String        @db.Text
+  topic        String?
+  difficulty   String        @default("Medium")
+  displayOrder Int           @default(0) @map("display_order")
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@index([roleId, status, displayOrder])
+  @@map("role_questions")
 }
 
 model RoleSkill {
@@ -549,10 +569,14 @@ model RoleRoadmap {
 }
 
 model InterviewCategory {
-  id        String              @id @default(uuid()) @db.Uuid
-  name      String              @unique
-  slug      String              @unique
-  questions InterviewQuestion[]
+  id           String              @id @default(uuid()) @db.Uuid
+  name         String              @unique
+  slug         String              @unique
+  groupName    String              @default("Core Subjects") @map("group_name")
+  description  String?             @db.Text
+  displayOrder Int                 @default(0) @map("display_order")
+  status       ContentStatus       @default(PUBLISHED)
+  questions    InterviewQuestion[]
 
   @@map("interview_categories")
 }
@@ -562,6 +586,8 @@ model InterviewQuestion {
   categoryId   String            @map("category_id") @db.Uuid
   question     String            @db.Text
   answer       String            @db.Text
+  topic        String?
+  displayOrder Int               @default(0) @map("display_order")
   companyName  String?           @map("company_name")
   difficulty   Difficulty        @default(MEDIUM)
   status       ContentStatus     @default(PUBLISHED)

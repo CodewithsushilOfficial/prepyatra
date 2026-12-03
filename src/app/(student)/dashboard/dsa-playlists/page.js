@@ -1,27 +1,73 @@
 'use client';
 
-import StudentModulePage from '@/components/student/StudentModulePage';
-import { ExternalLink } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { PlaySquare } from 'lucide-react';
+import { PageHeader, Card, EmptyState, CardGridSkeleton } from '@/components/shared/ui';
 
 export default function StudentDsaPlaylistsPage() {
+  const [playlists, setPlaylists] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/student/playlists?type=DSA')
+      .then((res) => res.json())
+      .then((json) => {
+        setPlaylists(json.playlists || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
   return (
-    <StudentModulePage
-      title="DSA Playlists"
-      description="Curated video playlists from top educators."
-      moduleName="playlists"
-      renderItem={(pl) => (
-        <div key={pl.id} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 flex flex-col justify-between">
-          <div>
-            <h2 className="font-bold text-base text-[var(--ink)]">{pl.title}</h2>
-            {pl.instructor && <p className="text-xs text-[var(--pri-t)] mt-1">By {pl.instructor}</p>}
-          </div>
-          {pl.youtubeUrl && (
-            <a href={pl.youtubeUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pri-t)]">
-              Watch Playlist <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          )}
+    <div className="space-y-6">
+      <PageHeader
+        title="DSA Playlists"
+        description="Comprehensive video playlists to master data structures and algorithms."
+      />
+
+      {loading ? (
+        <CardGridSkeleton count={3} />
+      ) : playlists.length === 0 ? (
+        <EmptyState
+          icon={PlaySquare}
+          title="No playlists published yet"
+          description="Published DSA playlists will appear here."
+        />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {playlists.map((p) => (
+            <Link key={p.id} href={`/dashboard/dsa-playlists/${p.slug}`} className="group">
+              <Card className="overflow-hidden hover:border-(--pri) transition-colors h-full flex flex-col">
+                <div className="aspect-video w-full bg-(--bg-secondary) border-b border-(--line) overflow-hidden flex items-center justify-center">
+                  {p.thumbnailUrl ? (
+                    <img
+                      src={p.thumbnailUrl}
+                      alt={p.title}
+                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <PlaySquare className="h-10 w-10 text-(--pri)" />
+                  )}
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h2 className="font-display text-base font-bold text-(--ink) group-hover:text-(--pri-t) transition-colors line-clamp-2">
+                      {p.title}
+                    </h2>
+                    {p.educator && (
+                      <p className="text-xs text-(--mute) mt-1">By {p.educator}</p>
+                    )}
+                  </div>
+                  <p className="text-xs text-(--mute) mt-3">
+                    {p.totalLessons} Videos
+                  </p>
+                </div>
+              </Card>
+            </Link>
+          ))}
         </div>
       )}
-    />
+    </div>
   );
 }

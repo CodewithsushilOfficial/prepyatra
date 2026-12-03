@@ -45,10 +45,12 @@ export async function GET(request, { params }) {
 
   const { searchParams } = new URL(request.url);
   const search = searchParams.get('search')?.trim() || '';
+  const category = searchParams.get('category')?.trim() || '';
 
-  const where = search
-    ? { [config.searchField]: { contains: search, mode: 'insensitive' } }
-    : {};
+  const where = {
+    ...(search ? { [config.searchField]: { contains: search, mode: 'insensitive' } } : {}),
+    ...(mod === 'playlists' && category ? { category } : {}),
+  };
 
   const items = await prisma[config.model].findMany({
     where,

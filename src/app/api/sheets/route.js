@@ -8,6 +8,7 @@ export async function GET(request) {
   const sheets = await prisma.sheet.findMany({
     where: {
       status: 'PUBLISHED',
+      slug: { notIn: ['company-wise-dsa-master', 'sql-sheet-110', 'system-design-sheet-32'] },
       ...(categorySlug ? { category: { slug: categorySlug } } : {}),
     },
     orderBy: [{ displayOrder: 'asc' }, { createdAt: 'desc' }],

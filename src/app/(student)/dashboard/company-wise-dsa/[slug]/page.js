@@ -10,6 +10,7 @@ import {
   Search,
 } from 'lucide-react';
 import { Card, Badge, EmptyState, CardGridSkeleton } from '@/components/shared/ui';
+import { PlatformIcon } from '@/components/shared/ui/PlatformIcon';
 import { useToast } from '@/components/shared/feedback/ToastProvider';
 
 export default function StudentCompanyDetailPage({ params }) {
@@ -350,7 +351,7 @@ export default function StudentCompanyDetailPage({ params }) {
                           title="Open Problem"
                           className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-(--line) text-(--ink) hover:border-(--pri) hover:text-(--pri-t) transition-colors"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          <PlatformIcon url={problemUrl} className="h-3.5 w-3.5" />
                         </a>
                       ) : (
                         <span className="text-(--mute)">—</span>

@@ -29,9 +29,10 @@ export default function AdminSheetsPage() {
 
   async function loadData() {
     setLoading(true);
+    const qs = typeof window !== 'undefined' ? window.location.search : '';
     const [catRes, sheetRes] = await Promise.all([
       fetch('/api/admin/categories'),
-      fetch('/api/admin/sheets'),
+      fetch(`/api/admin/sheets${qs}`),
     ]);
     const catJson = await catRes.json();
     const sheetJson = await sheetRes.json();

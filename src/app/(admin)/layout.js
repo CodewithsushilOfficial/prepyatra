@@ -69,17 +69,17 @@ export default function AdminLayout({ children }) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen flex bg-[#050505] text-white">
-      <AdminSidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        collapsed={sidebarCollapsed}
-        userRole={user?.role || 'ADMIN'}
-        userPermissions={user?.permissions || []}
-      />
+      <div className="min-h-screen flex bg-(--bg) text-(--ink)">
+        <AdminSidebar
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          collapsed={sidebarCollapsed}
+          userRole={user?.role || 'ADMIN'}
+          userPermissions={user?.permissions || []}
+        />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 border-b border-[#27272A] bg-[#111111]/95 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="h-14 border-b border-(--line) bg-(--panel)/95 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -186,7 +186,7 @@ export default function AdminLayout({ children }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-360 w-full mx-auto">
+        <main className="flex-1 p-6 sm:p-8 lg:p-10 w-full text-sm">
           {children}
         </main>
       </div>

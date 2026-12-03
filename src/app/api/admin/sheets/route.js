@@ -10,9 +10,20 @@ export async function GET(request) {
 
   const { searchParams } = new URL(request.url);
   const categoryId = searchParams.get('categoryId');
+  const type = searchParams.get('type');
+
+  const where =
+    type === 'sql'
+      ? { slug: 'sql-sheet-110' }
+      : type === 'system-design'
+      ? { slug: 'system-design-sheet-32' }
+      : {
+          slug: { notIn: ['company-wise-dsa-master', 'sql-sheet-110', 'system-design-sheet-32'] },
+          ...(categoryId ? { categoryId } : {}),
+        };
 
   const sheets = await prisma.sheet.findMany({
-    where: categoryId ? { categoryId } : undefined,
+    where,
     orderBy: [{ displayOrder: 'asc' }, { createdAt: 'desc' }],
     include: {
       category: { select: { id: true, name: true, slug: true } },

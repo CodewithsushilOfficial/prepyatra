@@ -28,7 +28,7 @@ secrets/
 /__tests__
 *.test.js
 *.spec.js
-
+.playwright-mcp
 # docs & temp files
 /docs
 ADMIN_DEVELOPMENT_STATUS.md
@@ -65,3 +65,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright MCP artifacts
+.playwright-mcp/

@@ -111,13 +111,10 @@ export default function StudentCompanyWiseDsaPage() {
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-(--line) flex items-center justify-between text-xs text-(--mute)">
+                <div className="mt-4 pt-3 border-t border-(--line) flex items-center text-xs text-(--mute)">
                   <span className="inline-flex items-center gap-1.5 font-medium text-(--ink)">
                     <ListChecks className="h-3.5 w-3.5 text-(--pri)" />
                     {c.questionCount} Questions
-                  </span>
-                  <span className="text-[11px] text-(--pri-t) font-semibold group-hover:underline">
-                    Open →
                   </span>
                 </div>
               </Card>
