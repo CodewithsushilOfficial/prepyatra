@@ -492,6 +492,7 @@ model Playlist {
   updatedAt    DateTime        @updatedAt @map("updated_at")
   videos       PlaylistVideo[]
 
+  @@index([category, status, displayOrder])
   @@map("playlists")
 }
 
@@ -522,6 +523,7 @@ model Role {
   roadmaps    RoleRoadmap[]
   questions   RoleQuestion[]
 
+  @@index([status, category])
   @@map("roles")
 }
 
@@ -578,6 +580,7 @@ model InterviewCategory {
   status       ContentStatus       @default(PUBLISHED)
   questions    InterviewQuestion[]
 
+  @@index([status, groupName, displayOrder])
   @@map("interview_categories")
 }
 
@@ -609,6 +612,7 @@ model HrQuestion {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
+  @@index([status, category])
   @@map("hr_questions")
 }
 
@@ -622,6 +626,7 @@ model EmailTemplate {
   createdAt DateTime      @default(now()) @map("created_at")
   updatedAt DateTime      @updatedAt @map("updated_at")
 
+  @@index([status, category])
   @@map("email_templates")
 }
 
@@ -637,6 +642,7 @@ model Note {
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
 
+  @@index([status, category])
   @@map("notes")
 }
 
@@ -651,6 +657,7 @@ model ResumeTemplate {
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
+  @@index([status, category])
   @@map("resume_templates")
 }
 
