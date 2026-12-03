@@ -1,0 +1,868 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==========================================
+// 1. AUTHENTICATION & USER MANAGEMENT
+// ==========================================
+
+enum UserRole {
+  STUDENT
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String
+  email        String        @unique
+  passwordHash String        @map("password_hash")
+  role         UserRole      @default(STUDENT)
+  status       AccountStatus @default(ACTIVE)
+  avatarUrl    String?       @map("avatar_url")
+  timezone     String        @default("Asia/Kolkata")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  studentProfile       StudentProfile?
+  adminProfile         AdminProfile?
+  sessions             UserSession[]
+  questionProgress     StudentQuestionProgress[]
+  bookmarks            Bookmark[]
+  revisionItems        RevisionItem[]
+  dailyActivities      DailyActivity[]
+  goals                StudentGoal[]
+  sheetProgress        SheetProgress[]
+  lastLearningPosition LastLearningPosition?
+  adminActivityLogs    AdminActivityLog[]
+  importJobs           ImportJob[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+model StudentProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @map("user_id") @db.Uuid
+  college        String?
+  branch         String?
+  graduationYear Int?     @map("graduation_year")
+  targetRole     String?  @map("target_role")
+  bio            String?
+  githubUrl      String?  @map("github_url")
+  linkedinUrl    String?  @map("linkedin_url")
+  leetcodeUrl    String?  @map("leetcode_url")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("student_profiles")
+}
+
+model AdminProfile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @map("user_id") @db.Uuid
+  permissions Json     @default("{}")
+  department  String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admin_profiles")
+}
+
+model UserSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("user_sessions")
+}
+
+// ==========================================
+// 2. MASTER CONTENT HIERARCHY
+// ==========================================
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model ContentCategory {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String
+  slug         String        @unique
+  description  String?
+  icon         String?
+  displayOrder Int           @default(0) @map("display_order")
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  sheets Sheet[]
+
+  @@index([slug])
+  @@map("content_categories")
+}
+
+model ContentType {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  sheets Sheet[]
+
+  @@map("content_types")
+}
+
+model Sheet {
+  id            String        @id @default(uuid()) @db.Uuid
+  categoryId    String        @map("category_id") @db.Uuid
+  contentTypeId String?       @map("content_type_id") @db.Uuid
+  title         String
+  slug          String        @unique
+  description   String?
+  educator      String?
+  thumbnailUrl  String?       @map("thumbnail_url")
+  isFeatured    Boolean       @default(false) @map("is_featured")
+  displayOrder  Int           @default(0) @map("display_order")
+  status        ContentStatus @default(DRAFT)
+  createdBy     String?       @map("created_by") @db.Uuid
+  updatedBy     String?       @map("updated_by") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  category      ContentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  contentType   ContentType?    @relation(fields: [contentTypeId], references: [id], onDelete: SetNull)
+  sections      SheetSection[]
+  topics        Topic[]
+  questions     Question[]
+  sheetProgress SheetProgress[]
+  importJobs    ImportJob[]
+
+  @@index([slug])
+  @@index([categoryId])
+  @@index([status])
+  @@map("sheets")
+}
+
+model SheetSection {
+  id           String        @id @default(uuid()) @db.Uuid
+  sheetId      String        @map("sheet_id") @db.Uuid
+  title        String
+  slug         String
+  description  String?
+  displayOrder Int           @default(0) @map("display_order")
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  sheet     Sheet      @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  topics    Topic[]
+  questions Question[]
+
+  @@unique([sheetId, slug])
+  @@index([sheetId])
+  @@map("sheet_sections")
+}
+
+model Topic {
+  id           String        @id @default(uuid()) @db.Uuid
+  sheetId      String        @map("sheet_id") @db.Uuid
+  sectionId    String?       @map("section_id") @db.Uuid
+  title        String
+  slug         String
+  description  String?
+  displayOrder Int           @default(0) @map("display_order")
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  sheet     Sheet         @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  section   SheetSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  subtopics Subtopic[]
+  questions Question[]
+
+  @@unique([sheetId, slug])
+  @@index([sheetId])
+  @@index([sectionId])
+  @@map("topics")
+}
+
+model Subtopic {
+  id           String        @id @default(uuid()) @db.Uuid
+  topicId      String        @map("topic_id") @db.Uuid
+  title        String
+  slug         String
+  description  String?
+  displayOrder Int           @default(0) @map("display_order")
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  topic     Topic      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@unique([topicId, slug])
+  @@index([topicId])
+  @@map("subtopics")
+}
+
+model Question {
+  id               String        @id @default(uuid()) @db.Uuid
+  sheetId          String        @map("sheet_id") @db.Uuid
+  sectionId        String?       @map("section_id") @db.Uuid
+  topicId          String?       @map("topic_id") @db.Uuid
+  subtopicId       String?       @map("subtopic_id") @db.Uuid
+  title            String
+  slug             String        @unique
+  problemStatement String?       @map("problem_statement") @db.Text
+  inputFormat      String?       @map("input_format") @db.Text
+  outputFormat     String?       @map("output_format") @db.Text
+  constraints      String?       @db.Text
+  explanation      String?       @db.Text
+  hints            String?       @db.Text
+  editorial        String?       @db.Text
+  difficulty       Difficulty    @default(MEDIUM)
+  timeComplexity   String?       @map("time_complexity")
+  spaceComplexity  String?       @map("space_complexity")
+  leetcodeUrl      String?       @map("leetcode_url")
+  gfgUrl           String?       @map("gfg_url")
+  youtubeUrl       String?       @map("youtube_url")
+  articleUrl       String?       @map("article_url")
+  sourceIdentifier String?       @map("source_identifier")
+  sourceAttribution String?      @map("source_attribution")
+  displayOrder     Int           @default(0) @map("display_order")
+  status           ContentStatus @default(DRAFT)
+  createdBy        String?       @map("created_by") @db.Uuid
+  updatedBy        String?       @map("updated_by") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  sheet           Sheet                     @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  section         SheetSection?             @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  topic           Topic?                    @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  subtopic        Subtopic?                 @relation(fields: [subtopicId], references: [id], onDelete: SetNull)
+  examples        QuestionExample[]
+  solutions       QuestionSolution[]
+  links           QuestionLink[]
+  tags            QuestionTagMap[]
+  companies       QuestionCompanyMap[]
+  patterns        QuestionPatternMap[]
+  packages        QuestionPackageMap[]
+  studentProgress StudentQuestionProgress[]
+  bookmarks       Bookmark[]
+  revisionItems   RevisionItem[]
+
+  @@index([slug])
+  @@index([sheetId])
+  @@index([topicId])
+  @@index([difficulty])
+  @@index([status])
+  @@index([title])
+  @@map("questions")
+}
+
+model QuestionExample {
+  id          String  @id @default(uuid()) @db.Uuid
+  questionId  String  @map("question_id") @db.Uuid
+  input       String  @db.Text
+  output      String  @db.Text
+  explanation String? @db.Text
+  displayOrder Int    @default(0) @map("display_order")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("question_examples")
+}
+
+model QuestionSolution {
+  id           String   @id @default(uuid()) @db.Uuid
+  questionId   String   @map("question_id") @db.Uuid
+  language     String
+  code         String   @db.Text
+  explanation  String?  @db.Text
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("question_solutions")
+}
+
+model QuestionLink {
+  id         String @id @default(uuid()) @db.Uuid
+  questionId String @map("question_id") @db.Uuid
+  label      String
+  url        String
+  platform   String?
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("question_links")
+}
+
+model Tag {
+  id        String           @id @default(uuid()) @db.Uuid
+  name      String           @unique
+  slug      String           @unique
+  questions QuestionTagMap[]
+
+  @@map("tags")
+}
+
+model QuestionTagMap {
+  questionId String @map("question_id") @db.Uuid
+  tagId      String @map("tag_id") @db.Uuid
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, tagId])
+  @@map("question_tag_map")
+}
+
+// ==========================================
+// 3. COMPANIES, PATTERNS & PACKAGES
+// ==========================================
+
+model Company {
+  id          String               @id @default(uuid()) @db.Uuid
+  name        String               @unique
+  slug        String               @unique
+  logoUrl     String?              @map("logo_url")
+  description String?
+  website     String?
+  category    String?
+  packageInfo String?              @map("package_info")
+  status      ContentStatus        @default(PUBLISHED)
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  questions   QuestionCompanyMap[]
+
+  @@map("companies")
+}
+
+model QuestionCompanyMap {
+  questionId String @map("question_id") @db.Uuid
+  companyId  String @map("company_id") @db.Uuid
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, companyId])
+  @@map("question_company_map")
+}
+
+model Pattern {
+  id            String               @id @default(uuid()) @db.Uuid
+  name          String               @unique
+  slug          String               @unique
+  description   String?              @db.Text
+  learningGuide String?              @map("learning_guide") @db.Text
+  displayOrder  Int                  @default(0) @map("display_order")
+  status        ContentStatus        @default(PUBLISHED)
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+  questions     QuestionPatternMap[]
+
+  @@map("patterns")
+}
+
+model QuestionPatternMap {
+  questionId String @map("question_id") @db.Uuid
+  patternId  String @map("pattern_id") @db.Uuid
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  pattern  Pattern  @relation(fields: [patternId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, patternId])
+  @@map("question_pattern_map")
+}
+
+model PackageTier {
+  id           String               @id @default(uuid()) @db.Uuid
+  name         String               @unique
+  slug         String               @unique
+  rangeLabel   String?              @map("range_label")
+  description  String?
+  displayOrder Int                  @default(0) @map("display_order")
+  status       ContentStatus        @default(PUBLISHED)
+  questions    QuestionPackageMap[]
+
+  @@map("package_tiers")
+}
+
+model QuestionPackageMap {
+  questionId    String @map("question_id") @db.Uuid
+  packageTierId String @map("package_tier_id") @db.Uuid
+
+  question    Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  packageTier PackageTier @relation(fields: [packageTierId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, packageTierId])
+  @@map("question_package_map")
+}
+
+// ==========================================
+// 4. LEARNING & RESOURCES
+// ==========================================
+
+model Subject {
+  id           String           @id @default(uuid()) @db.Uuid
+  name         String
+  slug         String           @unique
+  description  String?
+  icon         String?
+  displayOrder Int              @default(0) @map("display_order")
+  status       ContentStatus    @default(PUBLISHED)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  chapters     SubjectChapter[]
+
+  @@map("subjects")
+}
+
+model SubjectChapter {
+  id           String        @id @default(uuid()) @db.Uuid
+  subjectId    String        @map("subject_id") @db.Uuid
+  title        String
+  slug         String
+  content      String?       @db.Text
+  videoUrl     String?       @map("video_url")
+  displayOrder Int           @default(0) @map("display_order")
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, slug])
+  @@map("subject_chapters")
+}
+
+model Playlist {
+  id           String          @id @default(uuid()) @db.Uuid
+  title        String
+  slug         String          @unique
+  category     String          // DSA, SYSTEM_DESIGN, CORE_CS
+  educator     String?
+  description  String?
+  playlistUrl  String?         @map("playlist_url")
+  thumbnailUrl String?         @map("thumbnail_url")
+  displayOrder Int             @default(0) @map("display_order")
+  status       ContentStatus   @default(PUBLISHED)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  videos       PlaylistVideo[]
+
+  @@map("playlists")
+}
+
+model PlaylistVideo {
+  id           String @id @default(uuid()) @db.Uuid
+  playlistId   String @map("playlist_id") @db.Uuid
+  title        String
+  videoUrl     String @map("video_url")
+  duration     String?
+  displayOrder Int    @default(0) @map("display_order")
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  @@index([playlistId])
+  @@map("playlist_videos")
+}
+
+model Role {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String        @unique
+  slug        String        @unique
+  description String?
+  status      ContentStatus @default(PUBLISHED)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  skills      RoleSkill[]
+  roadmaps    RoleRoadmap[]
+
+  @@map("roles")
+}
+
+model RoleSkill {
+  id           String @id @default(uuid()) @db.Uuid
+  roleId       String @map("role_id") @db.Uuid
+  name         String
+  level        String?
+  displayOrder Int    @default(0) @map("display_order")
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@map("role_skills")
+}
+
+model RoleRoadmap {
+  id           String @id @default(uuid()) @db.Uuid
+  roleId       String @map("role_id") @db.Uuid
+  stepTitle    String @map("step_title")
+  description  String? @db.Text
+  resourceUrl  String? @map("resource_url")
+  displayOrder Int    @default(0) @map("display_order")
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@map("role_roadmaps")
+}
+
+model InterviewCategory {
+  id        String              @id @default(uuid()) @db.Uuid
+  name      String              @unique
+  slug      String              @unique
+  questions InterviewQuestion[]
+
+  @@map("interview_categories")
+}
+
+model InterviewQuestion {
+  id           String            @id @default(uuid()) @db.Uuid
+  categoryId   String            @map("category_id") @db.Uuid
+  question     String            @db.Text
+  answer       String            @db.Text
+  companyName  String?           @map("company_name")
+  difficulty   Difficulty        @default(MEDIUM)
+  status       ContentStatus     @default(PUBLISHED)
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  category InterviewCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@map("interview_questions")
+}
+
+model HrQuestion {
+  id              String        @id @default(uuid()) @db.Uuid
+  question        String        @db.Text
+  suggestedAnswer String        @map("suggested_answer") @db.Text
+  tips            String?       @db.Text
+  category        String        @default("General")
+  status          ContentStatus @default(PUBLISHED)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@map("hr_questions")
+}
+
+model EmailTemplate {
+  id        String        @id @default(uuid()) @db.Uuid
+  title     String
+  subject   String
+  body      String        @db.Text
+  category  String        @default("Referral")
+  status    ContentStatus @default(PUBLISHED)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  @@map("email_templates")
+}
+
+model Note {
+  id            String        @id @default(uuid()) @db.Uuid
+  title         String
+  slug          String        @unique
+  content       String        @db.Text
+  category      String        @default("DSA")
+  tags          String[]      @default([])
+  attachmentUrl String?       @map("attachment_url")
+  status        ContentStatus @default(PUBLISHED)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  @@map("notes")
+}
+
+model ResumeTemplate {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  previewUrl  String?       @map("preview_url")
+  downloadUrl String        @map("download_url")
+  category    String        @default("SDE")
+  status      ContentStatus @default(PUBLISHED)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@map("resume_templates")
+}
+
+// ==========================================
+// 5. STUDENT PROGRESS & ANALYTICS
+// ==========================================
+
+enum ProgressStatus {
+  NOT_STARTED
+  ATTEMPTED
+  SOLVED
+  REVISION
+}
+
+model StudentQuestionProgress {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  questionId String         @map("question_id") @db.Uuid
+  status     ProgressStatus @default(NOT_STARTED)
+  attempts   Int            @default(0)
+  notes      String?        @db.Text
+  solvedAt   DateTime?      @map("solved_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@index([userId])
+  @@index([questionId])
+  @@map("student_question_progress")
+}
+
+model Bookmark {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@index([userId])
+  @@map("bookmarks")
+}
+
+model RevisionItem {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@index([userId])
+  @@map("revision_items")
+}
+
+model DailyActivity {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  activityDate   String   @map("activity_date") // YYYY-MM-DD in student's timezone
+  solvedCount    Int      @default(0) @map("solved_count")
+  attemptedCount Int      @default(0) @map("attempted_count")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, activityDate])
+  @@index([userId])
+  @@map("daily_activity")
+}
+
+model StudentGoal {
+  id          String                @id @default(uuid()) @db.Uuid
+  userId      String                @map("user_id") @db.Uuid
+  title       String
+  targetCount Int                   @map("target_count")
+  period      String                @default("DAILY") // DAILY, WEEKLY
+  isActive    Boolean               @default(true) @map("is_active")
+  createdAt   DateTime              @default(now()) @map("created_at")
+  progress    StudentGoalProgress[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("student_goals")
+}
+
+model StudentGoalProgress {
+  id           String   @id @default(uuid()) @db.Uuid
+  goalId       String   @map("goal_id") @db.Uuid
+  dateKey      String   @map("date_key")
+  currentCount Int      @default(0) @map("current_count")
+  completed    Boolean  @default(false)
+
+  goal StudentGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, dateKey])
+  @@map("student_goal_progress")
+}
+
+model SheetProgress {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  sheetId         String   @map("sheet_id") @db.Uuid
+  solvedCount     Int      @default(0) @map("solved_count")
+  totalQuestions  Int      @default(0) @map("total_questions")
+  lastAccessedAt  DateTime @default(now()) @map("last_accessed_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sheet Sheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sheetId])
+  @@map("sheet_progress")
+}
+
+model LastLearningPosition {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @unique @map("user_id") @db.Uuid
+  sheetSlug  String?  @map("sheet_slug")
+  topicSlug  String?  @map("topic_slug")
+  questionId String?  @map("question_id") @db.Uuid
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("last_learning_position")
+}
+
+// ==========================================
+// 6. ADMIN, CSV IMPORT & SYSTEM
+// ==========================================
+
+model AdminActivityLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @map("admin_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  details    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([createdAt])
+  @@map("admin_activity_logs")
+}
+
+enum ImportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  ROLLED_BACK
+}
+
+model ImportJob {
+  id            String        @id @default(uuid()) @db.Uuid
+  adminId       String        @map("admin_id") @db.Uuid
+  sheetId       String        @map("sheet_id") @db.Uuid
+  fileName      String        @map("file_name")
+  mode          String        @default("ADD_NEW") // ADD_NEW, UPDATE_EXISTING, SKIP_DUPLICATES
+  status        ImportStatus  @default(PENDING)
+  totalRows     Int           @default(0) @map("total_rows")
+  validRows     Int           @default(0) @map("valid_rows")
+  importedRows  Int           @default(0) @map("imported_rows")
+  updatedRows   Int           @default(0) @map("updated_rows")
+  skippedRows   Int           @default(0) @map("skipped_rows")
+  duplicateRows Int           @default(0) @map("duplicate_rows")
+  failedRows    Int           @default(0) @map("failed_rows")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  completedAt   DateTime?     @map("completed_at")
+
+  admin  User          @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  sheet  Sheet         @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  errors ImportError[]
+
+  @@index([adminId])
+  @@index([sheetId])
+  @@map("import_jobs")
+}
+
+model ImportError {
+  id        String @id @default(uuid()) @db.Uuid
+  jobId     String @map("job_id") @db.Uuid
+  rowNumber Int    @map("row_number")
+  rawRow    Json   @map("raw_row")
+  message   String
+
+  job ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("import_errors")
+}
+
+model ContentRevision {
+  id         String   @id @default(uuid()) @db.Uuid
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  snapshot   Json
+  changedBy  String?  @map("changed_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@map("content_revisions")
+}
+
+model Announcement {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String
+  message   String   @db.Text
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("announcements")
+}
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}
+
+model MediaAsset {
+  id        String   @id @default(uuid()) @db.Uuid
+  fileName  String   @map("file_name")
+  url       String
+  mimeType  String?  @map("mime_type")
+  sizeBytes Int?     @map("size_bytes")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("media_assets")
+}
