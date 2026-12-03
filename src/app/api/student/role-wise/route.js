@@ -1,24 +1,33 @@
 import { NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/permissions';
 
 const CATEGORY_ORDER = ['Development', 'Data & AI', 'DevOps & Cloud', 'Security & QA'];
 
+const getCachedRoles = unstable_cache(
+  async () => {
+    return prisma.role.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ createdAt: 'asc' }],
+      include: {
+        _count: {
+          select: {
+            questions: { where: { status: 'PUBLISHED' } },
+          },
+        },
+      },
+    });
+  },
+  ['student-role-wise'],
+  { revalidate: 60, tags: ['role-wise'] }
+);
+
 export async function GET() {
   const { error } = await requireAuth();
   if (error) return error;
 
-  const roles = await prisma.role.findMany({
-    where: { status: 'PUBLISHED' },
-    orderBy: [{ createdAt: 'asc' }],
-    include: {
-      _count: {
-        select: {
-          questions: { where: { status: 'PUBLISHED' } },
-        },
-      },
-    },
-  });
+  const roles = await getCachedRoles();
 
   const groupsMap = new Map();
   for (const r of roles) {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/permissions';
 
@@ -11,21 +12,29 @@ const GROUP_ORDER = [
   'Databases',
 ];
 
+const getCachedCategories = unstable_cache(
+  async () => {
+    return prisma.interviewCategory.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+      include: {
+        _count: {
+          select: {
+            questions: { where: { status: 'PUBLISHED' } },
+          },
+        },
+      },
+    });
+  },
+  ['student-most-asked-questions'],
+  { revalidate: 60, tags: ['most-asked-questions'] }
+);
+
 export async function GET() {
   const { error } = await requireAuth();
   if (error) return error;
 
-  const categories = await prisma.interviewCategory.findMany({
-    where: { status: 'PUBLISHED' },
-    orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
-    include: {
-      _count: {
-        select: {
-          questions: { where: { status: 'PUBLISHED' } },
-        },
-      },
-    },
-  });
+  const categories = await getCachedCategories();
 
   const groupsMap = new Map();
   for (const c of categories) {

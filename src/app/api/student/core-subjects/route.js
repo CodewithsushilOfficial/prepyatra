@@ -1,18 +1,27 @@
 import { NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/permissions';
+
+const getCachedCoreSubjects = unstable_cache(
+  async () => {
+    return prisma.playlist.findMany({
+      where: { status: 'PUBLISHED', category: 'CORE_CS' },
+      orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
+      include: {
+        _count: { select: { videos: true } },
+      },
+    });
+  },
+  ['student-core-subjects'],
+  { revalidate: 60, tags: ['core-subjects'] }
+);
 
 export async function GET() {
   const { error } = await requireAuth();
   if (error) return error;
 
-  const playlists = await prisma.playlist.findMany({
-    where: { status: 'PUBLISHED', category: 'CORE_CS' },
-    orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
-    include: {
-      _count: { select: { videos: true } },
-    },
-  });
+  const playlists = await getCachedCoreSubjects();
 
   const groupsMap = new Map();
   for (const p of playlists) {
