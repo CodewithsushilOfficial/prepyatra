@@ -7,7 +7,7 @@ import { createSession } from '@/lib/auth';
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
   if (!code) {
     return NextResponse.redirect(new URL('/login?error=Google+sign-in+cancelled', appUrl));
