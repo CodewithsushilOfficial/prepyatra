@@ -89,6 +89,7 @@ export async function GET(request) {
         createdAt: s.createdAt,
       };
     })
+    .filter((s) => s.totalXp > 0)
     .sort((a, b) => {
       if (b.totalXp !== a.totalXp) return b.totalXp - a.totalXp;
       if (b.solvedCount !== a.solvedCount) return b.solvedCount - a.solvedCount;
