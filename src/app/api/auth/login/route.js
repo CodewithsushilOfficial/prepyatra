@@ -3,8 +3,16 @@ import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { createSession } from '@/lib/auth';
 import { loginSchema } from '@/lib/validators/auth';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export async function POST(request) {
+  const rl = checkRateLimit(request, { limit: 10, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many login attempts. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } }
+    );
+  }
   try {
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
