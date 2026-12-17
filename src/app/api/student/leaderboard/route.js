@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 
@@ -26,78 +27,85 @@ function getPeriodStart(period) {
   return null;
 }
 
+const getCachedRankedStudents = unstable_cache(
+  async (period) => {
+    const periodStart = getPeriodStart(period);
+    const students = await prisma.user.findMany({
+      where: { role: 'STUDENT', status: 'ACTIVE' },
+      select: {
+        id: true,
+        name: true,
+        avatarUrl: true,
+        createdAt: true,
+        studentProfile: {
+          select: {
+            college: true,
+          },
+        },
+        questionProgress: {
+          where: {
+            status: 'SOLVED',
+            ...(periodStart ? { solvedAt: { gte: periodStart } } : {}),
+          },
+          select: {
+            question: { select: { difficulty: true } },
+          },
+        },
+        dailyActivities: {
+          where: periodStart ? { activityDate: { gte: periodStart } } : undefined,
+          select: { id: true },
+        },
+      },
+    });
+
+    return students
+      .map((s) => {
+        const solvedCount = s.questionProgress.length;
+        const questionXp = s.questionProgress.reduce((sum, qp) => {
+          const diff = qp.question?.difficulty || 'MEDIUM';
+          return sum + (DIFFICULTY_XP[diff] || 10);
+        }, 0);
+
+        const activeDays = s.dailyActivities.length;
+        const activityXp = activeDays * 2;
+        const streak = activeDays;
+        const streakBonus = streak >= 30 ? 100 : streak >= 7 ? 20 : 0;
+        const totalXp = questionXp + activityXp + streakBonus;
+
+        return {
+          id: s.id,
+          name: s.name || 'Student',
+          avatarUrl: s.avatarUrl || null,
+          college: s.studentProfile?.college || null,
+          totalXp,
+          solvedCount,
+          activeDays,
+          streak,
+          createdAt: s.createdAt,
+        };
+      })
+      .filter((s) => s.totalXp > 0)
+      .sort((a, b) => {
+        if (b.totalXp !== a.totalXp) return b.totalXp - a.totalXp;
+        if (b.solvedCount !== a.solvedCount) return b.solvedCount - a.solvedCount;
+        if (b.activeDays !== a.activeDays) return b.activeDays - a.activeDays;
+        return new Date(a.createdAt) - new Date(b.createdAt);
+      })
+      .map((entry, idx) => ({
+        ...entry,
+        rank: idx + 1,
+      }));
+  },
+  ['student-leaderboard'],
+  { revalidate: 60, tags: ['leaderboard'] }
+);
+
 export async function GET(request) {
   const currentUser = await getSession().catch(() => null);
 
   const { searchParams } = new URL(request.url);
   const period = searchParams.get('period') || 'all';
-  const periodStart = getPeriodStart(period);
-
-  const students = await prisma.user.findMany({
-    where: { role: 'STUDENT', status: 'ACTIVE' },
-    select: {
-      id: true,
-      name: true,
-      avatarUrl: true,
-      createdAt: true,
-      studentProfile: {
-        select: {
-          college: true,
-        },
-      },
-      questionProgress: {
-        where: {
-          status: 'SOLVED',
-          ...(periodStart ? { solvedAt: { gte: periodStart } } : {}),
-        },
-        select: {
-          question: { select: { difficulty: true } },
-        },
-      },
-      dailyActivities: {
-        where: periodStart ? { activityDate: { gte: periodStart } } : undefined,
-        select: { id: true },
-      },
-    },
-  });
-
-  const ranked = students
-    .map((s) => {
-      const solvedCount = s.questionProgress.length;
-      const questionXp = s.questionProgress.reduce((sum, qp) => {
-        const diff = qp.question?.difficulty || 'MEDIUM';
-        return sum + (DIFFICULTY_XP[diff] || 10);
-      }, 0);
-
-      const activeDays = s.dailyActivities.length;
-      const activityXp = activeDays * 2;
-      const streak = activeDays;
-      const streakBonus = streak >= 30 ? 100 : streak >= 7 ? 20 : 0;
-      const totalXp = questionXp + activityXp + streakBonus;
-
-      return {
-        id: s.id,
-        name: s.name || 'Student',
-        avatarUrl: s.avatarUrl || null,
-        college: s.studentProfile?.college || null,
-        totalXp,
-        solvedCount,
-        activeDays,
-        streak,
-        createdAt: s.createdAt,
-      };
-    })
-    .filter((s) => s.totalXp > 0)
-    .sort((a, b) => {
-      if (b.totalXp !== a.totalXp) return b.totalXp - a.totalXp;
-      if (b.solvedCount !== a.solvedCount) return b.solvedCount - a.solvedCount;
-      if (b.activeDays !== a.activeDays) return b.activeDays - a.activeDays;
-      return new Date(a.createdAt) - new Date(b.createdAt);
-    })
-    .map((entry, idx) => ({
-      ...entry,
-      rank: idx + 1,
-    }));
+  const ranked = await getCachedRankedStudents(period);
 
   const top3 = ranked.slice(0, 3);
   const top10 = ranked.slice(3, 13);
