@@ -18,6 +18,7 @@ const navLinks = [
   { href: '/', label: 'Home' },
   { href: '/preparation', label: 'Preparation' },
   { href: '/resources', label: 'Resources' },
+  { href: '/dashboard/leaderboard', label: 'Leaderboard' },
   { href: '/about', label: 'About' },
 ];
 
