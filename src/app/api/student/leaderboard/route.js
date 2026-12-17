@@ -101,31 +101,42 @@ const getCachedRankedStudents = unstable_cache(
 );
 
 export async function GET(request) {
-  const currentUser = await getSession().catch(() => null);
+  try {
+    const currentUser = await getSession().catch(() => null);
 
-  const { searchParams } = new URL(request.url);
-  const period = searchParams.get('period') || 'all';
-  const ranked = await getCachedRankedStudents(period);
+    const { searchParams } = new URL(request.url);
+    const period = searchParams.get('period') || 'all';
+    const ranked = await getCachedRankedStudents(period);
 
-  const top3 = ranked.slice(0, 3);
-  const top10 = ranked.slice(3, 13);
+    const top3 = ranked.slice(0, 3);
+    const top10 = ranked.slice(3, 13);
 
-  const myIndex = currentUser ? ranked.findIndex((r) => r.id === currentUser.id) : -1;
-  const myEntry = myIndex !== -1 ? ranked[myIndex] : null;
-  const nextAbove = myIndex > 0 ? ranked[myIndex - 1] : null;
-  const xpToNextRank =
-    myEntry && nextAbove ? Math.max(1, nextAbove.totalXp - myEntry.totalXp + 1) : 0;
+    const myIndex = currentUser ? ranked.findIndex((r) => r.id === currentUser.id) : -1;
+    const myEntry = myIndex !== -1 ? ranked[myIndex] : null;
+    const nextAbove = myIndex > 0 ? ranked[myIndex - 1] : null;
+    const xpToNextRank =
+      myEntry && nextAbove ? Math.max(1, nextAbove.totalXp - myEntry.totalXp + 1) : 0;
 
-  return NextResponse.json({
-    period,
-    totalParticipants: ranked.length,
-    top3,
-    top10,
-    myRank: myEntry
-      ? {
-          ...myEntry,
-          xpToNextRank,
-        }
-      : null,
-  });
+    return NextResponse.json({
+      period,
+      totalParticipants: ranked.length,
+      top3,
+      top10,
+      myRank: myEntry
+        ? {
+            ...myEntry,
+            xpToNextRank,
+          }
+        : null,
+    });
+  } catch (err) {
+    const isConnError = err?.code === 'P1001' || err?.code === 'P1002';
+    return NextResponse.json(
+      {
+        error: isConnError ? 'Database temporarily unavailable' : 'Failed to load leaderboard',
+        code: err?.code || 'UNKNOWN',
+      },
+      { status: isConnError ? 503 : 500 }
+    );
+  }
 }
