@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { requireAuth } from '@/lib/permissions';
+import { getSession } from '@/lib/auth';
 
 const DIFFICULTY_XP = {
   EASY: 5,
@@ -27,8 +27,7 @@ function getPeriodStart(period) {
 }
 
 export async function GET(request) {
-  const { user: currentUser, error } = await requireAuth();
-  if (error) return error;
+  const currentUser = await getSession().catch(() => null);
 
   const { searchParams } = new URL(request.url);
   const period = searchParams.get('period') || 'all';
@@ -104,7 +103,7 @@ export async function GET(request) {
   const top3 = ranked.slice(0, 3);
   const top10 = ranked.slice(3, 13);
 
-  const myIndex = ranked.findIndex((r) => r.id === currentUser.id);
+  const myIndex = currentUser ? ranked.findIndex((r) => r.id === currentUser.id) : -1;
   const myEntry = myIndex !== -1 ? ranked[myIndex] : null;
   const nextAbove = myIndex > 0 ? ranked[myIndex - 1] : null;
   const xpToNextRank =
