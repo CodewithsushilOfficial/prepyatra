@@ -899,3 +899,193 @@ model MediaAsset {
 
   @@map("media_assets")
 }
+
+
+// ==========================================
+// APTITUDE ARENA & MOCK TEST ENGINE
+// ==========================================
+
+model AptitudeCategory {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String        @unique
+  slug         String        @unique
+  description  String?
+  displayOrder Int           @default(0) @map("display_order")
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  topics AptitudeTopic[]
+
+  @@index([status, displayOrder])
+  @@map("aptitude_categories")
+}
+
+model AptitudeTopic {
+  id           String        @id @default(uuid()) @db.Uuid
+  categoryId   String        @map("category_id") @db.Uuid
+  name         String
+  slug         String        @unique
+  description  String?
+  iconName     String?       @map("icon_name")
+  coverImage   String?       @map("cover_image")
+  displayOrder Int           @default(0) @map("display_order")
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  category  AptitudeCategory   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tests     AptitudeTest[]
+  questions AptitudeQuestion[]
+
+  @@index([categoryId, status, displayOrder])
+  @@map("aptitude_topics")
+}
+
+model AptitudeTest {
+  id                String        @id @default(uuid()) @db.Uuid
+  topicId           String        @map("topic_id") @db.Uuid
+  title             String
+  slug              String        @unique
+  description       String?
+  instructions      String?
+  durationMinutes   Int           @default(30) @map("duration_minutes")
+  totalQuestions    Int           @default(30) @map("total_questions")
+  totalMarks        Int           @default(60) @map("total_marks")
+  easyCount         Int           @default(10) @map("easy_count")
+  mediumCount       Int           @default(10) @map("medium_count")
+  hardCount         Int           @default(10) @map("hard_count")
+  easyMarks         Int           @default(1) @map("easy_marks")
+  mediumMarks       Int           @default(2) @map("medium_marks")
+  hardMarks         Int           @default(3) @map("hard_marks")
+  negativeMarking   Boolean       @default(false) @map("negative_marking")
+  negativeMarkValue Float         @default(0) @map("negative_mark_value")
+  maxAttempts       Int?          @map("max_attempts")
+  shuffleQuestions  Boolean       @default(false) @map("shuffle_questions")
+  shuffleOptions    Boolean       @default(false) @map("shuffle_options")
+  showExplanations  Boolean       @default(true) @map("show_explanations")
+  explanationPolicy String        @default("AFTER_SUBMISSION") @map("explanation_policy")
+  displayOrder      Int           @default(0) @map("display_order")
+  status            ContentStatus @default(PUBLISHED)
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  topic         AptitudeTopic          @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  testQuestions AptitudeTestQuestion[]
+  attempts      AptitudeAttempt[]
+
+  @@index([topicId, status, displayOrder])
+  @@map("aptitude_tests")
+}
+
+model AptitudeQuestion {
+  id            String        @id @default(uuid()) @db.Uuid
+  topicId       String        @map("topic_id") @db.Uuid
+  questionText  String        @map("question_text")
+  questionType  String        @default("SINGLE_MCQ") @map("question_type")
+  difficulty    Difficulty    @default(MEDIUM)
+  optionA       String        @map("option_a")
+  optionB       String        @map("option_b")
+  optionC       String        @map("option_c")
+  optionD       String        @map("option_d")
+  correctOption String        @map("correct_option") // "A" | "B" | "C" | "D"
+  explanation   String?
+  hint          String?
+  codeSnippet   String?       @map("code_snippet")
+  imageUrl      String?       @map("image_url")
+  marks         Int           @default(1)
+  status        ContentStatus @default(PUBLISHED)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  topic          AptitudeTopic           @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  testQuestions  AptitudeTestQuestion[]
+  attemptAnswers AptitudeAttemptAnswer[]
+  bookmarks      AptitudeBookmark[]
+
+  @@index([topicId, difficulty, status])
+  @@map("aptitude_questions")
+}
+
+model AptitudeTestQuestion {
+  id           String @id @default(uuid()) @db.Uuid
+  testId       String @map("test_id") @db.Uuid
+  questionId   String @map("question_id") @db.Uuid
+  displayOrder Int    @default(0) @map("display_order")
+
+  test     AptitudeTest     @relation(fields: [testId], references: [id], onDelete: Cascade)
+  question AptitudeQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([testId, questionId])
+  @@index([testId, displayOrder])
+  @@map("aptitude_test_questions")
+}
+
+model AptitudeAttempt {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  testId      String    @map("test_id") @db.Uuid
+  status      String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | EXPIRED
+  startedAt   DateTime  @default(now()) @map("started_at")
+  expiresAt   DateTime  @map("expires_at")
+  submittedAt DateTime? @map("submitted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  test    AptitudeTest            @relation(fields: [testId], references: [id], onDelete: Cascade)
+  answers AptitudeAttemptAnswer[]
+  result  AptitudeResult?
+
+  @@index([userId, testId, status])
+  @@map("aptitude_attempts")
+}
+
+model AptitudeAttemptAnswer {
+  id              String   @id @default(uuid()) @db.Uuid
+  attemptId       String   @map("attempt_id") @db.Uuid
+  questionId      String   @map("question_id") @db.Uuid
+  selectedOption  String?  @map("selected_option") // "A" | "B" | "C" | "D" | null
+  isMarkedReview  Boolean  @default(false) @map("is_marked_review")
+  isVisited       Boolean  @default(false) @map("is_visited")
+  answeredAt      DateTime @default(now()) @map("answered_at")
+
+  attempt  AptitudeAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question AptitudeQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+  @@map("aptitude_attempt_answers")
+}
+
+model AptitudeResult {
+  id               String   @id @default(uuid()) @db.Uuid
+  attemptId        String   @unique @map("attempt_id") @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  testId           String   @map("test_id") @db.Uuid
+  score            Float    @default(0)
+  maxMarks         Int      @default(60) @map("max_marks")
+  accuracy         Float    @default(0)
+  correctCount     Int      @default(0) @map("correct_count")
+  wrongCount       Int      @default(0) @map("wrong_count")
+  skippedCount     Int      @default(0) @map("skipped_count")
+  timeTakenSeconds Int      @default(0) @map("time_taken_seconds")
+  breakdownJson    Json?    @map("breakdown_json")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  attempt AptitudeAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([userId, testId])
+  @@map("aptitude_results")
+}
+
+model AptitudeBookmark {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  question AptitudeQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@map("aptitude_bookmarks")
+}

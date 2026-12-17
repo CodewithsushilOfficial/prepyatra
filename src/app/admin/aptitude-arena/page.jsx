@@ -1,0 +1,271 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Trophy, Plus, Trash2, BookOpen, FileQuestion, Layers, CheckCircle2 } from 'lucide-react';
+
+export default function AdminAptitudeArenaPage() {
+  const [tab, setTab] = useState('overview');
+  const [overview, setOverview] = useState(null);
+  const [topicsData, setTopicsData] = useState({ categories: [], topics: [] });
+  const [tests, setTests] = useState([]);
+  const [questions, setQuestions] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const [newTopic, setNewTopic] = useState({ name: '', categoryId: '', description: '' });
+  const [newTest, setNewTest] = useState({ title: '', topicId: '', durationMinutes: 30, totalQuestions: 30, totalMarks: 60 });
+
+  async function loadAll() {
+    setLoading(true);
+    try {
+      const [ov, tp, ts, qs] = await Promise.all([
+        fetch('/api/admin/aptitude/overview').then((r) => r.json()),
+        fetch('/api/admin/aptitude/topics').then((r) => r.json()),
+        fetch('/api/admin/aptitude/tests').then((r) => r.json()),
+        fetch('/api/admin/aptitude/questions').then((r) => r.json()),
+      ]);
+      setOverview(ov);
+      setTopicsData(tp);
+      setTests(ts.tests || []);
+      setQuestions(qs.questions || []);
+      if (tp.categories?.[0]?.id && !newTopic.categoryId) {
+        setNewTopic((p) => ({ ...p, categoryId: tp.categories[0].id }));
+      }
+      if (tp.topics?.[0]?.id && !newTest.topicId) {
+        setNewTest((p) => ({ ...p, topicId: tp.topics[0].id }));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  async function handleCreateTopic(e) {
+    e.preventDefault();
+    const res = await fetch('/api/admin/aptitude/topics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newTopic),
+    });
+    if (res.ok) {
+      setNewTopic((p) => ({ ...p, name: '', description: '' }));
+      loadAll();
+    }
+  }
+
+  async function handleDeleteTopic(id) {
+    if (!confirm('Delete this topic and all its tests/questions?')) return;
+    await fetch(`/api/admin/aptitude/topics?id=${id}`, { method: 'DELETE' });
+    loadAll();
+  }
+
+  async function handleCreateTest(e) {
+    e.preventDefault();
+    const res = await fetch('/api/admin/aptitude/tests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newTest),
+    });
+    if (res.ok) {
+      setNewTest((p) => ({ ...p, title: '' }));
+      loadAll();
+    }
+  }
+
+  async function handleDeleteTest(id) {
+    if (!confirm('Delete this test?')) return;
+    await fetch(`/api/admin/aptitude/tests?id=${id}`, { method: 'DELETE' });
+    loadAll();
+  }
+
+  async function handleDeleteQuestion(id) {
+    if (!confirm('Delete this question?')) return;
+    await fetch(`/api/admin/aptitude/questions?id=${id}`, { method: 'DELETE' });
+    loadAll();
+  }
+
+  const stats = overview?.stats || {};
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <Trophy className="w-6 h-6 text-orange-500" /> Aptitude Arena Management
+          </h1>
+          <p className="text-sm text-muted-foreground">Manage categories, topics, timed mock tests, question bank, and student attempts.</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 border-b pb-3">
+        {[
+          ['overview', 'Overview'],
+          ['topics', `Topics (${topicsData.topics?.length || 0})`],
+          ['tests', `Tests (${tests.length})`],
+          ['questions', `Question Bank (${stats.totalQuestions || questions.length})`],
+        ].map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`px-4 py-2 rounded-lg text-xs font-medium transition ${tab === k ? 'bg-orange-600 text-white' : 'border hover:bg-muted/40'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="h-48 rounded-2xl border bg-card animate-pulse" />
+      ) : tab === 'overview' ? (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              ['Total Topics', stats.totalTopics || 0],
+              ['Total Tests', stats.totalTests || 0],
+              ['Total Questions', stats.totalQuestions || 0],
+              ['Total Attempts', stats.totalAttempts || 0],
+            ].map(([label, val]) => (
+              <div key={label} className="p-5 rounded-2xl border bg-card">
+                <div className="text-xs text-muted-foreground">{label}</div>
+                <div className="text-2xl font-bold mt-1">{val}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : tab === 'topics' ? (
+        <div className="space-y-6">
+          <form onSubmit={handleCreateTopic} className="p-4 rounded-2xl border bg-card grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div>
+              <label className="text-xs text-muted-foreground">Topic Name</label>
+              <input value={newTopic.name} onChange={(e) => setNewTopic({ ...newTopic, name: e.target.value })} required className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm" placeholder="e.g. React.js" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Category</label>
+              <select value={newTopic.categoryId} onChange={(e) => setNewTopic({ ...newTopic, categoryId: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm">
+                {(topicsData.categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Description</label>
+              <input value={newTopic.description} onChange={(e) => setNewTopic({ ...newTopic, description: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm" placeholder="Short description" />
+            </div>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium inline-flex items-center justify-center gap-1.5">
+              <Plus className="w-4 h-4" /> Add Topic
+            </button>
+          </form>
+
+          <div className="rounded-2xl border bg-card overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-xs text-muted-foreground">
+                <tr>
+                  <th className="text-left p-3">Topic</th>
+                  <th className="text-left p-3">Category</th>
+                  <th className="text-left p-3">Tests</th>
+                  <th className="text-left p-3">Questions</th>
+                  <th className="text-right p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {(topicsData.topics || []).map((t) => (
+                  <tr key={t.id}>
+                    <td className="p-3 font-medium">{t.name}</td>
+                    <td className="p-3 text-muted-foreground">{t.category?.name}</td>
+                    <td className="p-3">{t._count?.tests || 0}</td>
+                    <td className="p-3">{t._count?.questions || 0}</td>
+                    <td className="p-3 text-right">
+                      <button onClick={() => handleDeleteTopic(t.id)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : tab === 'tests' ? (
+        <div className="space-y-6">
+          <form onSubmit={handleCreateTest} className="p-4 rounded-2xl border bg-card grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+            <div>
+              <label className="text-xs text-muted-foreground">Test Title</label>
+              <input value={newTest.title} onChange={(e) => setNewTest({ ...newTest, title: e.target.value })} required className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm" placeholder="Test 4" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Topic</label>
+              <select value={newTest.topicId} onChange={(e) => setNewTest({ ...newTest, topicId: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm">
+                {(topicsData.topics || []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Duration (mins)</label>
+              <input type="number" value={newTest.durationMinutes} onChange={(e) => setNewTest({ ...newTest, durationMinutes: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Total Marks</label>
+              <input type="number" value={newTest.totalMarks} onChange={(e) => setNewTest({ ...newTest, totalMarks: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm" />
+            </div>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium inline-flex items-center justify-center gap-1.5">
+              <Plus className="w-4 h-4" /> Add Test
+            </button>
+          </form>
+
+          <div className="rounded-2xl border bg-card overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-xs text-muted-foreground">
+                <tr>
+                  <th className="text-left p-3">Test</th>
+                  <th className="text-left p-3">Topic</th>
+                  <th className="text-left p-3">Duration</th>
+                  <th className="text-left p-3">Questions</th>
+                  <th className="text-left p-3">Attempts</th>
+                  <th className="text-right p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {tests.map((t) => (
+                  <tr key={t.id}>
+                    <td className="p-3 font-medium">{t.title}</td>
+                    <td className="p-3 text-muted-foreground">{t.topic?.name}</td>
+                    <td className="p-3">{t.durationMinutes}m</td>
+                    <td className="p-3">{t._count?.testQuestions || t.totalQuestions}</td>
+                    <td className="p-3">{t._count?.attempts || 0}</td>
+                    <td className="p-3 text-right">
+                      <button onClick={() => handleDeleteTest(t.id)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-2xl border bg-card overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 text-xs text-muted-foreground">
+              <tr>
+                <th className="text-left p-3">Question</th>
+                <th className="text-left p-3">Topic</th>
+                <th className="text-left p-3">Difficulty</th>
+                <th className="text-left p-3">Answer</th>
+                <th className="text-right p-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {questions.map((q) => (
+                <tr key={q.id}>
+                  <td className="p-3 max-w-md truncate">{q.questionText}</td>
+                  <td className="p-3 text-muted-foreground">{q.topic?.name}</td>
+                  <td className="p-3 text-xs">{q.difficulty}</td>
+                  <td className="p-3 font-semibold">{q.correctOption}</td>
+                  <td className="p-3 text-right">
+                    <button onClick={() => handleDeleteQuestion(q.id)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

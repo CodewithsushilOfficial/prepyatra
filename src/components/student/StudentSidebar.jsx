@@ -59,6 +59,7 @@ const groups = [
   {
     label: 'RESOURCES',
     items: [
+      { href: '/dashboard/aptitude', label: 'Aptitude Arena', icon: FileText },
       { href: '/dashboard/role-wise', label: 'Role Wise', icon: Briefcase },
       { href: '/dashboard/interview-questions', label: 'Interview Questions', icon: MessageSquareCode },
       { href: '/dashboard/hr-questions', label: 'HR Questions', icon: Users },
