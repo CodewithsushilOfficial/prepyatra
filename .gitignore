@@ -71,3 +71,6 @@ next-env.d.ts
 
 # Playwright MCP artifacts
 .playwright-mcp/
+
+# Seed script
+prisma/seed.js
