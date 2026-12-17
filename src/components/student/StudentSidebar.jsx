@@ -21,6 +21,7 @@ import {
   FileText,
   Bookmark,
   TrendingUp,
+  Trophy,
   History,
   User,
   Settings,
@@ -70,6 +71,7 @@ const groups = [
     label: 'MY LEARNING',
     items: [
       { href: '/dashboard/my-progress', label: 'My Progress', icon: TrendingUp },
+      { href: '/dashboard/leaderboard', label: 'Leaderboard', icon: Trophy },
       { href: '/dashboard/bookmarks', label: 'Bookmarks', icon: Bookmark },
       { href: '/dashboard/activity', label: 'Activity History', icon: History },
     ],
