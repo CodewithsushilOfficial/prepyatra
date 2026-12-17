@@ -43,8 +43,6 @@ export async function GET(request) {
       studentProfile: {
         select: {
           college: true,
-          currentStreak: true,
-          longestStreak: true,
         },
       },
       questionProgress: {
@@ -73,7 +71,7 @@ export async function GET(request) {
 
       const activeDays = s.dailyActivities.length;
       const activityXp = activeDays * 2;
-      const streak = s.studentProfile?.currentStreak || 0;
+      const streak = activeDays;
       const streakBonus = streak >= 30 ? 100 : streak >= 7 ? 20 : 0;
       const totalXp = questionXp + activityXp + streakBonus;
 
