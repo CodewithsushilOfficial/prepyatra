@@ -69,7 +69,7 @@ export default function AdminLayout({ children }) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen flex bg-(--bg) text-(--ink)">
+      <div className="min-h-screen flex bg-(--bg) text-(--ink) overflow-x-hidden">
         <AdminSidebar
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}

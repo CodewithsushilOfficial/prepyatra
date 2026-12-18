@@ -74,5 +74,7 @@ export async function GET(request) {
       totalQuestions: filtered.reduce((s, t) => s + t.totalQuestions, 0),
       completedTests: completedTestIds.size,
     },
+  }, {
+    headers: { 'Cache-Control': 'private, max-age=30, stale-while-revalidate=60' },
   });
 }
