@@ -103,8 +103,8 @@ export default function LiveExamPage() {
   return (
     <div className="fixed inset-0 z-50 bg-[#000000] text-[#F5F5F5] flex flex-col overflow-y-auto">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 border-b border-[#26282E] bg-[#0A0A0A] px-6 py-3 flex items-center justify-between">
-        <div className="text-sm font-medium">
+      <header className="sticky top-0 z-20 border-b border-[#26282E] bg-[#0A0A0A] px-4 md:px-6 py-3 flex items-center justify-between gap-2">
+        <div className="text-xs sm:text-sm font-medium truncate max-w-[130px] sm:max-w-none">
           <span className="text-[#A1A1AA]">{attempt.test.topic.name} / </span>
           <span className="font-semibold text-[#F5F5F5]">{attempt.test.title}</span>
         </div>
