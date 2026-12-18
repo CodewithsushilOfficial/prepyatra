@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
-import { getSession } from '@/lib/auth';
+import { requireAuth } from '@/lib/permissions';
 
 const DIFFICULTY_XP = {
   EASY: 5,
@@ -102,8 +102,8 @@ const getCachedRankedStudents = unstable_cache(
 
 export async function GET(request) {
   try {
-    const currentUser = await getSession(request).catch(() => null);
-    const currentUserId = currentUser?.id || currentUser?.userId || null;
+    const auth = await requireAuth(request).catch(() => ({ error: true }));
+    const currentUserId = !auth?.error ? auth.user?.id : null;
 
     const { searchParams } = new URL(request.url);
     const period = searchParams.get('period') || 'all';
