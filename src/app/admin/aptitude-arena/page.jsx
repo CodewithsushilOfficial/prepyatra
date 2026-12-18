@@ -106,6 +106,7 @@ export default function AdminAptitudeArenaPage() {
           ['topics', `Topics (${topicsData.topics?.length || 0})`],
           ['tests', `Tests (${tests.length})`],
           ['questions', `Question Bank (${stats.totalQuestions || questions.length})`],
+          ['attempts', `Student Attempts (${stats.totalAttempts || 0})`],
         ].map(([k, label]) => (
           <button
             key={k}
@@ -127,12 +128,89 @@ export default function AdminAptitudeArenaPage() {
               ['Total Tests', stats.totalTests || 0],
               ['Total Questions', stats.totalQuestions || 0],
               ['Total Attempts', stats.totalAttempts || 0],
+              ['Published Tests', stats.publishedTests || 0],
+              ['Draft Tests', stats.draftTests || 0],
+              ['Avg Score', `${stats.avgScore || 0} / 60`],
+              ['Avg Accuracy', `${stats.avgAccuracy || 0}%`],
             ].map(([label, val]) => (
               <div key={label} className="p-5 rounded-2xl border bg-card">
                 <div className="text-xs text-muted-foreground">{label}</div>
                 <div className="text-2xl font-bold mt-1">{val}</div>
               </div>
             ))}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setTab('topics')} className="px-4 py-2 rounded-lg bg-orange-600 text-white text-xs font-medium">+ Create Topic</button>
+            <button onClick={() => setTab('tests')} className="px-4 py-2 rounded-lg border text-xs font-medium hover:bg-muted/40">+ Create Test</button>
+            <button onClick={() => setTab('questions')} className="px-4 py-2 rounded-lg border text-xs font-medium hover:bg-muted/40">Manage Question Bank</button>
+            <button onClick={() => setTab('attempts')} className="px-4 py-2 rounded-lg border text-xs font-medium hover:bg-muted/40">View Student Attempts</button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="rounded-2xl border bg-card overflow-hidden">
+              <div className="p-4 border-b font-semibold text-sm">Recent Tests</div>
+              <div className="divide-y">
+                {tests.slice(0, 6).map((t) => (
+                  <div key={t.id} className="p-3.5 flex items-center justify-between text-sm">
+                    <div>
+                      <div className="font-medium">{t.title}</div>
+                      <div className="text-xs text-muted-foreground">{t.topic?.name} · {t.durationMinutes}m · {t._count?.testQuestions || t.totalQuestions} Qs</div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${t.status === 'PUBLISHED' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>
+                      {t.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border bg-card overflow-hidden">
+              <div className="p-4 border-b font-semibold text-sm">Recent Student Attempts</div>
+              {(overview?.recentAttempts || []).length === 0 ? (
+                <div className="p-6 text-center text-xs text-muted-foreground">No student attempts yet.</div>
+              ) : tab === 'attempts' ? (
+        <div className="rounded-2xl border bg-card overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 text-xs text-muted-foreground">
+              <tr>
+                <th className="text-left p-3">Test</th>
+                <th className="text-left p-3">Topic</th>
+                <th className="text-left p-3">Score</th>
+                <th className="text-left p-3">Accuracy</th>
+                <th className="text-left p-3">Submitted</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {(overview?.recentAttempts || []).map((a) => (
+                <tr key={a.id}>
+                  <td className="p-3 font-medium">{a.attempt?.test?.title}</td>
+                  <td className="p-3 text-muted-foreground">{a.attempt?.test?.topic?.name}</td>
+                  <td className="p-3 font-semibold text-emerald-500">{a.score} / {a.maxMarks}</td>
+                  <td className="p-3">{a.accuracy}%</td>
+                  <td className="p-3 text-xs text-muted-foreground">{new Date(a.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+                <div className="divide-y">
+                  {(overview?.recentAttempts || []).map((a) => (
+                    <div key={a.id} className="p-3.5 flex items-center justify-between text-sm">
+                      <div>
+                        <div className="font-medium">{a.attempt?.test?.topic?.name} — {a.attempt?.test?.title}</div>
+                        <div className="text-xs text-muted-foreground">{new Date(a.createdAt).toLocaleDateString()}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-semibold text-emerald-500">{a.score}/{a.maxMarks}</div>
+                        <div className="text-xs text-muted-foreground">{a.accuracy}%</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       ) : tab === 'topics' ? (
@@ -270,6 +348,31 @@ export default function AdminAptitudeArenaPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      ) : tab === 'attempts' ? (
+        <div className="rounded-2xl border bg-card overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 text-xs text-muted-foreground">
+              <tr>
+                <th className="text-left p-3">Test</th>
+                <th className="text-left p-3">Topic</th>
+                <th className="text-left p-3">Score</th>
+                <th className="text-left p-3">Accuracy</th>
+                <th className="text-left p-3">Submitted</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {(overview?.recentAttempts || []).map((a) => (
+                <tr key={a.id}>
+                  <td className="p-3 font-medium">{a.attempt?.test?.title}</td>
+                  <td className="p-3 text-muted-foreground">{a.attempt?.test?.topic?.name}</td>
+                  <td className="p-3 font-semibold text-emerald-500">{a.score} / {a.maxMarks}</td>
+                  <td className="p-3">{a.accuracy}%</td>
+                  <td className="p-3 text-xs text-muted-foreground">{new Date(a.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="rounded-2xl border bg-card overflow-hidden">
