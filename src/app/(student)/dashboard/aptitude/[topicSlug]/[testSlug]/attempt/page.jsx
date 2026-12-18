@@ -182,8 +182,8 @@ export default function LiveExamPage() {
                     onClick={() => saveAnswer(q.id, { selectedOption: optKey })}
                     className={`w-full text-left p-4 rounded-xl border transition flex items-center gap-3 ${
                       selected
-                        ? 'border-orange-500 bg-orange-500/10 text-foreground'
-                        : 'hover:border-muted-foreground/40 bg-background/40'
+                        ? 'border-orange-500 bg-orange-500/10 text-[#F5F5F5]'
+                        : 'border-[#252525] bg-[#080808] hover:border-[#3A3D45] hover:bg-[#111111] text-[#F5F5F5]'
                     }`}
                   >
                     <span className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${selected ? 'border-orange-500' : 'border-muted-foreground/50'}`}>
@@ -233,13 +233,13 @@ export default function LiveExamPage() {
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="p-2.5 rounded-xl border bg-background/40">
-              <div className="text-base font-bold">{answeredCount}</div>
-              <div className="text-[11px] text-muted-foreground">Answered</div>
+            <div className="p-2.5 rounded-xl border border-[#252525] bg-[#080808]">
+              <div className="text-base font-bold text-[#F5F5F5]">{answeredCount}</div>
+              <div className="text-[11px] text-[#A1A1AA]">Answered</div>
             </div>
-            <div className="p-2.5 rounded-xl border bg-background/40">
-              <div className="text-base font-bold">{remainingCount}</div>
-              <div className="text-[11px] text-muted-foreground">Remaining</div>
+            <div className="p-2.5 rounded-xl border border-[#252525] bg-[#080808]">
+              <div className="text-base font-bold text-[#F5F5F5]">{remainingCount}</div>
+              <div className="text-[11px] text-[#A1A1AA]">Remaining</div>
             </div>
             <div className="p-2.5 rounded-xl border border-purple-500/30 bg-purple-500/10">
               <div className="text-base font-bold text-purple-400">{markedCount}</div>
@@ -290,7 +290,7 @@ export default function LiveExamPage() {
       {/* Submit Confirmation Modal */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-2xl border bg-card p-6 space-y-4">
+          <div className="max-w-md w-full rounded-2xl border border-[#252525] bg-[#101010] text-[#F5F5F5] p-6 space-y-4">
             <h3 className="text-lg font-bold">Submit Examination?</h3>
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
               <div className="p-3 rounded-xl border">
