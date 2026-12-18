@@ -129,7 +129,7 @@ export async function GET(request) {
           }
         : null,
     }, {
-      headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' },
+      headers: { 'Cache-Control': 'private, max-age=15, stale-while-revalidate=30' },
     });
   } catch (err) {
     const isConnError = err?.code === 'P1001' || err?.code === 'P1002';
