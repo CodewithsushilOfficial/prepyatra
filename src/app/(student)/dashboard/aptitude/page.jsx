@@ -151,13 +151,13 @@ export default function AptitudeArenaPage() {
   }, [data.topics, activeCat, search]);
 
   return (
-    <div className="max-w-[1320px] mx-auto px-6 py-7 space-y-7">
+    <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6 sm:space-y-7">
       {/* Header */}
       <div>
-        <h1 className="text-[32px] font-bold tracking-tight text-[#F5F5F5] leading-tight">
+        <h1 className="text-2xl sm:text-[32px] font-bold tracking-tight text-[#F5F5F5] leading-tight">
           Aptitude Arena
         </h1>
-        <p className="text-[15px] text-[#A1A1AA] mt-2 max-w-2xl">
+        <p className="text-sm sm:text-[15px] text-[#A1A1AA] mt-2 max-w-2xl">
           Timed 30-minute mock tests across {data.summary?.totalTopics || 27} engineering topics ({data.summary?.totalTests || 81} tests · {(data.summary?.totalQuestions || 2430).toLocaleString()}+ curated MCQs). Test your understanding, review explanations, and track your progress.
         </p>
       </div>
