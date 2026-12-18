@@ -117,7 +117,7 @@ export default function AdminSidebar({ open, onClose, collapsed = false, userPer
 
   const sidebarContent = (
     <aside
-      className={`flex flex-col h-full border-r border-(--line) bg-(--panel) transition-all duration-200 ${
+      className={`flex flex-col h-full lg:sticky lg:top-0 lg:h-screen border-r border-(--line) bg-(--panel) transition-all duration-200 ${
         collapsed ? 'w-17' : 'w-72'
       }`}
     >
