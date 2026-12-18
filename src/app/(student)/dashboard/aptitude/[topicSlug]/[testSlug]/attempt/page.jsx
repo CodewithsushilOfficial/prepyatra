@@ -101,7 +101,7 @@ export default function LiveExamPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#090909] text-[#F5F5F5] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-[#000000] text-[#F5F5F5] flex flex-col overflow-y-auto">
       {/* Top Header */}
       <header className="sticky top-0 z-20 border-b border-[#26282E] bg-[#0A0A0A] px-6 py-3 flex items-center justify-between">
         <div className="text-sm font-medium">
@@ -321,6 +321,7 @@ export default function LiveExamPage() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }
