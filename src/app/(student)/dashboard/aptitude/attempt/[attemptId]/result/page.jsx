@@ -152,48 +152,90 @@ export default function AptitudeResultPage() {
 
       {/* Answer Review List */}
       {filteredReview.length > 0 && (
-        <div className="space-y-4">
-          <h2 className="text-lg font-bold">
-            {reviewFilter === 'wrong' ? 'Wrong & Skipped Questions' : 'All Answers Review'} ({filteredReview.length})
-          </h2>
-          {filteredReview.map((item) => (
-            <div key={item.id} className="rounded-2xl border bg-card p-5 space-y-3">
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              onClick={() => setReviewFilter('none')}
+              className="inline-flex items-center gap-1.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F5]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back to Summary
+            </button>
+            <div className="text-right">
+              <div className="text-xs text-[#A1A1AA]">{test.topic.name}</div>
+              <div className="text-sm font-bold text-[#F5F5F5]">{test.title} — Review Answers</div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              ['all', `All (${review.length})`],
+              ['wrong', `Wrong (${result.wrongCount})`],
+              ['skipped', `Skipped (${result.skippedCount})`],
+            ].map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setReviewFilter(k)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+                  reviewFilter === k
+                    ? 'bg-orange-600 border-orange-600 text-white'
+                    : 'bg-[#101010] border-[#252525] text-[#A1A1AA] hover:text-[#F5F5F5]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {(reviewFilter === 'skipped' ? review.filter((r) => r.status === 'SKIPPED') : filteredReview).map((item) => (
+            <div key={item.id} className="rounded-[15px] border border-[#252525] bg-[#101010] p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted-foreground">Question {item.number} · {item.difficulty}</span>
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium inline-flex items-center gap-1 ${
-                  item.status === 'CORRECT' ? 'bg-emerald-500/15 text-emerald-500' :
-                  item.status === 'WRONG' ? 'bg-red-500/15 text-red-500' :
-                  'bg-muted text-muted-foreground'
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-semibold text-[#A1A1AA]">Question {item.number}</span>
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                    item.difficulty === 'EASY' ? 'bg-emerald-500/15 text-emerald-500' :
+                    item.difficulty === 'HARD' ? 'bg-red-500/15 text-red-500' :
+                    'bg-amber-500/15 text-amber-500'
+                  }`}>
+                    {item.difficulty === 'EASY' ? 'Easy' : item.difficulty === 'HARD' ? 'Hard' : 'Medium'}
+                  </span>
+                </div>
+                <span className={`text-xs font-medium ${
+                  item.status === 'CORRECT' ? 'text-emerald-500' :
+                  item.status === 'WRONG' ? 'text-red-500' :
+                  'text-[#71717A]'
                 }`}>
-                  {item.status === 'CORRECT' ? <CheckCircle2 className="w-3 h-3" /> : item.status === 'WRONG' ? <XCircle className="w-3 h-3" /> : <MinusCircle className="w-3 h-3" />}
-                  {item.status} (+{item.marksAwarded} marks)
+                  {item.status === 'SKIPPED' ? 'Unanswered' : item.status === 'CORRECT' ? `Correct (+${item.marksAwarded})` : 'Wrong'}
                 </span>
               </div>
 
-              <p className="font-medium text-sm">{item.questionText}</p>
+              <p className="font-semibold text-[15px] text-[#F5F5F5]">{item.questionText}</p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div className="space-y-2.5 text-sm">
                 {['A', 'B', 'C', 'D'].map((k) => {
                   const isCorrect = item.correctOption === k;
                   const isSelected = item.selectedOption === k;
                   return (
                     <div
                       key={k}
-                      className={`p-2.5 rounded-lg border ${
-                        isCorrect ? 'border-emerald-500 bg-emerald-500/10 text-emerald-300' :
-                        isSelected ? 'border-red-500 bg-red-500/10 text-red-300' :
-                        'bg-background/40 text-muted-foreground'
+                      className={`p-3.5 rounded-lg border flex items-center justify-between ${
+                        isCorrect
+                          ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
+                          : isSelected
+                          ? 'border-red-500/50 bg-red-500/10 text-red-300'
+                          : 'border-[#252525] bg-[#080808] text-[#A1A1AA]'
                       }`}
                     >
-                      <strong className="mr-1.5">{k}.</strong> {item[`option${k}`]}
+                      <span>{item[`option${k}`]}</span>
+                      {isCorrect && <span className="text-xs font-semibold text-emerald-400 shrink-0 ml-3">Correct Answer</span>}
+                      {!isCorrect && isSelected && <span className="text-xs font-semibold text-red-400 shrink-0 ml-3">Your Answer</span>}
                     </div>
                   );
                 })}
               </div>
 
               {item.explanation && (
-                <div className="p-3 rounded-xl bg-muted/40 border text-xs text-muted-foreground">
-                  <strong className="text-foreground">Explanation:</strong> {item.explanation}
+                <div className="p-3.5 rounded-xl bg-[#080808] border border-[#252525] text-xs text-[#A1A1AA]">
+                  <strong className="text-[#F5F5F5]">Explanation:</strong> {item.explanation}
                 </div>
               )}
             </div>
