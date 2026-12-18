@@ -52,7 +52,7 @@ const getCachedRankedStudents = unstable_cache(
           },
         },
         dailyActivities: {
-          where: periodStart ? { activityDate: { gte: periodStart } } : undefined,
+          where: periodStart ? { activityDate: { gte: periodStart.toISOString().slice(0, 10) } } : undefined,
           select: { id: true },
         },
       },
