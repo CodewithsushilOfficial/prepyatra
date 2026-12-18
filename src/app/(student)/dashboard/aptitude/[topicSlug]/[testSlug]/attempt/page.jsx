@@ -101,21 +101,14 @@ export default function LiveExamPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
     <div className="min-h-screen bg-[#090909] text-[#F5F5F5] flex flex-col">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 border-b bg-card px-6 py-3 flex items-center justify-between">
       <header className="sticky top-0 z-20 border-b border-[#26282E] bg-[#0A0A0A] px-6 py-3 flex items-center justify-between">
         <div className="text-sm font-medium">
-          <span className="text-muted-foreground">{attempt.test.topic.name} / </span>
-          <span className="font-semibold">{attempt.test.title}</span>
           <span className="text-[#A1A1AA]">{attempt.test.topic.name} / </span>
           <span className="font-semibold text-[#F5F5F5]">{attempt.test.title}</span>
         </div>
 
-        <div className={`px-4 py-1.5 rounded-lg border font-mono text-sm font-semibold flex items-center gap-2 ${remaining < 120 ? 'border-red-500 text-red-500' : ''}`}>
-          <Clock className="w-4 h-4" />
-          {mins} : {secs}
         <div className={`px-4 py-1.5 rounded-lg border font-mono text-sm font-semibold flex items-center gap-2 ${remaining < 120 ? 'border-red-500 text-red-500 bg-red-500/10' : 'border-[#26282E] bg-[#16171B] text-[#F5F5F5]'}`}>
           <Clock className="w-4 h-4 text-[#A1A1AA]" />
           {mins}:{secs}
@@ -123,7 +116,6 @@ export default function LiveExamPage() {
 
         <button
           onClick={() => setShowSubmitModal(true)}
-          className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-1.5"
           className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-1.5 transition"
         >
           <Send className="w-3.5 h-3.5" /> Submit
@@ -131,7 +123,6 @@ export default function LiveExamPage() {
       </header>
 
       {/* Main Content */}
-      <div className="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div className="flex-1 max-w-[1320px] w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Question Area */}
         <div className="lg:col-span-8 rounded-2xl border bg-card p-6 flex flex-col justify-between gap-6">
@@ -235,7 +226,6 @@ export default function LiveExamPage() {
         </div>
 
         {/* Question Palette */}
-        <aside className="lg:col-span-4 rounded-2xl border bg-card p-5 space-y-5 h-fit">
         <aside className="lg:col-span-4 rounded-[15px] border border-[#26282E] bg-[#101010] p-5 space-y-5 h-fit">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm">Question Palette</h3>
