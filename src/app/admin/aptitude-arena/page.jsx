@@ -90,7 +90,7 @@ export default function AdminAptitudeArenaPage() {
   const stats = overview?.stats || {};
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 space-y-6 text-[#F5F5F5]">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
@@ -100,7 +100,7 @@ export default function AdminAptitudeArenaPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#26282E] pb-3">
         {[
           ['overview', 'Overview'],
           ['topics', `Topics (${topicsData.topics?.length || 0})`],
