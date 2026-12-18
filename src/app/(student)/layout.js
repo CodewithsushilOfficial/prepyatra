@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { Menu, LogOut, User, ChevronRight } from 'lucide-react';
 import StudentSidebar from '@/components/student/StudentSidebar';
+import ProfileCompletionModal from '@/components/student/ProfileCompletionModal';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import { ToastProvider } from '@/components/shared/feedback/ToastProvider';
 
@@ -69,6 +70,7 @@ export default function StudentLayout({ children }) {
   return (
     <ToastProvider>
       <div className="min-h-screen flex bg-(--bg) text-(--ink) overflow-x-clip">
+        <ProfileCompletionModal />
         <StudentSidebar
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
