@@ -111,7 +111,7 @@ export default function AdminAptitudeArenaPage() {
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`px-4 py-2 rounded-lg text-xs font-medium transition ${tab === k ? 'bg-orange-600 text-white' : 'border hover:bg-muted/40'}`}
+            className={`px-4 py-2 rounded-lg text-xs font-medium border border-[#26282E] transition ${tab === k ? 'bg-orange-600 text-white' : 'border hover:bg-muted/40'}`}
           >
             {label}
           </button>
@@ -119,7 +119,7 @@ export default function AdminAptitudeArenaPage() {
       </div>
 
       {loading ? (
-        <div className="h-48 rounded-2xl border bg-card animate-pulse" />
+        <div className="h-48 rounded-2xl border border-[#26282E] bg-[#101010] animate-pulse" />
       ) : tab === 'overview' ? (
         <div className="space-y-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -133,7 +133,7 @@ export default function AdminAptitudeArenaPage() {
               ['Avg Score', `${stats.avgScore || 0} / 60`],
               ['Avg Accuracy', `${stats.avgAccuracy || 0}%`],
             ].map(([label, val]) => (
-              <div key={label} className="p-5 rounded-2xl border bg-card">
+              <div key={label} className="p-5 rounded-2xl border border-[#26282E] bg-[#101010]">
                 <div className="text-xs text-muted-foreground">{label}</div>
                 <div className="text-2xl font-bold mt-1">{val}</div>
               </div>
@@ -148,9 +148,9 @@ export default function AdminAptitudeArenaPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-2xl border bg-card overflow-hidden">
-              <div className="p-4 border-b font-semibold text-sm">Recent Tests</div>
-              <div className="divide-y">
+            <div className="rounded-2xl border border-[#26282E] bg-[#101010] overflow-hidden">
+              <div className="p-4 border-b border-[#26282E] font-semibold text-sm">Recent Tests</div>
+              <div className="divide-y divide-[#26282E]">
                 {tests.slice(0, 6).map((t) => (
                   <div key={t.id} className="p-3.5 flex items-center justify-between text-sm">
                     <div>
@@ -165,12 +165,12 @@ export default function AdminAptitudeArenaPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border bg-card overflow-hidden">
-              <div className="p-4 border-b font-semibold text-sm">Recent Student Attempts</div>
+            <div className="rounded-2xl border border-[#26282E] bg-[#101010] overflow-hidden">
+              <div className="p-4 border-b border-[#26282E] font-semibold text-sm">Recent Student Attempts</div>
               {(overview?.recentAttempts || []).length === 0 ? (
                 <div className="p-6 text-center text-xs text-muted-foreground">No student attempts yet.</div>
               ) : tab === 'attempts' ? (
-        <div className="rounded-2xl border bg-card overflow-hidden">
+        <div className="rounded-2xl border border-[#26282E] bg-[#101010] overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-muted/40 text-xs text-muted-foreground">
               <tr>
@@ -181,7 +181,7 @@ export default function AdminAptitudeArenaPage() {
                 <th className="text-left p-3">Submitted</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-[#26282E]">
               {(overview?.recentAttempts || []).map((a) => (
                 <tr key={a.id}>
                   <td className="p-3 font-medium">{a.attempt?.test?.title}</td>
@@ -195,7 +195,7 @@ export default function AdminAptitudeArenaPage() {
           </table>
         </div>
       ) : (
-                <div className="divide-y">
+                <div className="divide-y divide-[#26282E]">
                   {(overview?.recentAttempts || []).map((a) => (
                     <div key={a.id} className="p-3.5 flex items-center justify-between text-sm">
                       <div>
@@ -215,7 +215,7 @@ export default function AdminAptitudeArenaPage() {
         </div>
       ) : tab === 'topics' ? (
         <div className="space-y-6">
-          <form onSubmit={handleCreateTopic} className="p-4 rounded-2xl border bg-card grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <form onSubmit={handleCreateTopic} className="p-4 rounded-2xl border border-[#26282E] bg-[#101010] grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
             <div>
               <label className="text-xs text-muted-foreground">Topic Name</label>
               <input value={newTopic.name} onChange={(e) => setNewTopic({ ...newTopic, name: e.target.value })} required className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm" placeholder="e.g. React.js" />
@@ -235,7 +235,7 @@ export default function AdminAptitudeArenaPage() {
             </button>
           </form>
 
-          <div className="rounded-2xl border bg-card overflow-hidden">
+          <div className="rounded-2xl border border-[#26282E] bg-[#101010] overflow-hidden">
             <table className="w-full text-sm">
               <thead className="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
@@ -246,7 +246,7 @@ export default function AdminAptitudeArenaPage() {
                   <th className="text-right p-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-[#26282E]">
                 {(topicsData.topics || []).map((t) => (
                   <tr key={t.id}>
                     <td className="p-3 font-medium flex items-center gap-2.5">
@@ -283,7 +283,7 @@ export default function AdminAptitudeArenaPage() {
         </div>
       ) : tab === 'tests' ? (
         <div className="space-y-6">
-          <form onSubmit={handleCreateTest} className="p-4 rounded-2xl border bg-card grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+          <form onSubmit={handleCreateTest} className="p-4 rounded-2xl border border-[#26282E] bg-[#101010] grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
             <div>
               <label className="text-xs text-muted-foreground">Test Title</label>
               <input value={newTest.title} onChange={(e) => setNewTest({ ...newTest, title: e.target.value })} required className="w-full mt-1 px-3 py-2 rounded-lg border bg-background text-sm" placeholder="Test 4" />
@@ -307,7 +307,7 @@ export default function AdminAptitudeArenaPage() {
             </button>
           </form>
 
-          <div className="rounded-2xl border bg-card overflow-hidden">
+          <div className="rounded-2xl border border-[#26282E] bg-[#101010] overflow-hidden">
             <table className="w-full text-sm">
               <thead className="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
@@ -319,7 +319,7 @@ export default function AdminAptitudeArenaPage() {
                   <th className="text-right p-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-[#26282E]">
                 {tests.map((t) => (
                   <tr key={t.id}>
                     <td className="p-3 font-medium">{t.title}</td>
@@ -350,7 +350,7 @@ export default function AdminAptitudeArenaPage() {
           </div>
         </div>
       ) : tab === 'attempts' ? (
-        <div className="rounded-2xl border bg-card overflow-hidden">
+        <div className="rounded-2xl border border-[#26282E] bg-[#101010] overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-muted/40 text-xs text-muted-foreground">
               <tr>
@@ -361,7 +361,7 @@ export default function AdminAptitudeArenaPage() {
                 <th className="text-left p-3">Submitted</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-[#26282E]">
               {(overview?.recentAttempts || []).map((a) => (
                 <tr key={a.id}>
                   <td className="p-3 font-medium">{a.attempt?.test?.title}</td>
@@ -375,7 +375,7 @@ export default function AdminAptitudeArenaPage() {
           </table>
         </div>
       ) : (
-        <div className="rounded-2xl border bg-card overflow-hidden">
+        <div className="rounded-2xl border border-[#26282E] bg-[#101010] overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-muted/40 text-xs text-muted-foreground">
               <tr>
@@ -386,7 +386,7 @@ export default function AdminAptitudeArenaPage() {
                 <th className="text-right p-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-[#26282E]">
               {questions.map((q) => (
                 <tr key={q.id}>
                   <td className="p-3 max-w-md truncate">{q.questionText}</td>
