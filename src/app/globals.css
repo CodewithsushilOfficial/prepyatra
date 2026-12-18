@@ -14,6 +14,10 @@
   --danger: #EF4444;
   --viz: #22C55E;
   --pri-t: #16A34A;
+  --brand: #0D7F51;
+  --brand-dark: #075C3A;
+  --brand-light: #E8F7EF;
+  --brand-border: #A7F3D0;
   color-scheme: light;
 }
 
@@ -31,6 +35,10 @@
   --danger: #EF4444;
   --viz: #22C55E;
   --pri-t: #22C55E;
+  --brand: #0D7F51;
+  --brand-dark: #075C3A;
+  --brand-light: rgba(13, 127, 81, 0.16);
+  --brand-border: rgba(13, 127, 81, 0.35);
   color-scheme: dark;
 }
 
@@ -49,6 +57,10 @@
     --danger: #EF4444;
     --viz: #22C55E;
     --pri-t: #22C55E;
+    --brand: #0D7F51;
+    --brand-dark: #075C3A;
+    --brand-light: rgba(13, 127, 81, 0.16);
+    --brand-border: rgba(13, 127, 81, 0.35);
     color-scheme: dark;
   }
 }

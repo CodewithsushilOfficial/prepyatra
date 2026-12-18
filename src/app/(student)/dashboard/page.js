@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import DashboardLeaderboardPreview from '@/components/student/leaderboard/DashboardLeaderboardPreview';
 import {
   CheckCircle2,
   Flame,
@@ -228,6 +229,9 @@ export default function StudentDashboardPage() {
           )}
         </Card>
       </div>
+
+      {/* Leaderboard Preview */}
+      <DashboardLeaderboardPreview />
     </div>
   );
 }

@@ -3,6 +3,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Trophy, Users, CheckCircle2, Flame, Star, Crown, ArrowUpRight, RefreshCw } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Trophy, RefreshCw, AlertCircle } from 'lucide-react';
+import LeaderboardStatsCards from '@/components/student/leaderboard/LeaderboardStatsCards';
+import ChampionsPodium from '@/components/student/leaderboard/ChampionsPodium';
+import PersonalRankCard from '@/components/student/leaderboard/PersonalRankCard';
+import RankingTable from '@/components/student/leaderboard/RankingTable';
 
 function Avatar({ name, url, size = 'md' }) {
   const cls = size === 'lg' ? 'w-16 h-16 text-lg' : 'w-9 h-9 text-xs';
@@ -12,6 +18,11 @@ function Avatar({ name, url, size = 'md' }) {
     </div>
   );
 }
+const PERIODS = [
+  { key: 'week', label: 'Weekly' },
+  { key: 'month', label: 'Monthly' },
+  { key: 'all', label: 'All Time' },
+];
 
 export default function StudentLeaderboardPage() {
   const [period, setPeriod] = useState('all');
@@ -20,6 +31,23 @@ export default function StudentLeaderboardPage() {
   const [error, setError] = useState('');
 
   const loadLeaderboard = useCallback(() => {
+  // Full rankings / search / pagination state
+  const [showAll, setShowAll] = useState(false);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [allData, setAllData] = useState(null);
+  const [allLoading, setAllLoading] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const loadMainLeaderboard = useCallback(async () => {
     setLoading(true);
     setError('');
     fetch(`/api/student/leaderboard?period=${period}`)
@@ -30,30 +58,101 @@ export default function StudentLeaderboardPage() {
       .then((d) => setData(d))
       .catch(() => setError('Unable to load leaderboard. Please try again.'))
       .finally(() => setLoading(false));
+    try {
+      const res = await fetch(`/api/student/leaderboard?period=${period}`);
+      if (!res.ok) {
+        throw new Error('Failed to load leaderboard');
+      }
+      const json = await res.json();
+      setData(json);
+    } catch {
+      setError('Unable to load leaderboard. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }, [period]);
+
+  const loadAllRankings = useCallback(async () => {
+    if (!showAll && !debouncedSearch) {
+      setAllData(null);
+      return;
+    }
+    setAllLoading(true);
+    try {
+      const params = new URLSearchParams({
+        period,
+        page: String(page),
+        limit: '20',
+      });
+      if (debouncedSearch) {
+        params.set('search', debouncedSearch);
+      }
+      const res = await fetch(`/api/student/leaderboard/all?${params.toString()}`);
+      if (!res.ok) {
+        throw new Error('Failed to load full rankings');
+      }
+      const json = await res.json();
+      setAllData(json);
+    } catch {
+      setError('Unable to load full rankings. Please try again.');
+    } finally {
+      setAllLoading(false);
+    }
+  }, [period, showAll, debouncedSearch, page]);
 
   useEffect(() => {
     loadLeaderboard();
   }, [loadLeaderboard]);
+    loadMainLeaderboard();
+  }, [loadMainLeaderboard]);
+
+  useEffect(() => {
+    loadAllRankings();
+  }, [loadAllRankings]);
+
+  const handlePeriodChange = (nextPeriod) => {
+    setPeriod(nextPeriod);
+    setPage(1);
+  };
+
+  const handleToggleShowAll = () => {
+    setShowAll((prev) => !prev);
+    setPage(1);
+  };
 
   const top3 = Array.isArray(data?.top3) ? data.top3 : [];
   const top10 = Array.isArray(data?.top10) ? data.top10 : [];
   const podiumOrder = [top3[1], top3[0], top3[2]].filter(Boolean);
+  const currentUserId = data?.myRank?.id || null;
 
   const allShown = [...top3, ...top10];
   const topScore = allShown.length > 0 ? Math.max(...allShown.map((s) => s.totalXp || 0)) : 0;
   const topStreak = allShown.length > 0 ? Math.max(...allShown.map((s) => s.streak || 0)) : 0;
   const totalSolvedShown = allShown.reduce((sum, s) => sum + (s.solvedCount || 0), 0);
+  const isViewingAllOrSearch = showAll || Boolean(debouncedSearch);
+  const tableItems = isViewingAllOrSearch ? allData?.items || [] : top10;
+  const tableLoading = isViewingAllOrSearch ? allLoading : loading;
 
   return (
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 space-y-6 text-[#F5F5F5]">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      {/* SECTION A — HEADER */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2.5">
             <Trophy className="w-7 h-7 text-yellow-400" /> Leaderboard
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)] flex items-center gap-2.5">
+            <span className="w-10 h-10 rounded-xl bg-[var(--brand-light)] text-[var(--brand)] flex items-center justify-center shrink-0">
+              <Trophy className="w-5 h-5" />
+            </span>
+            <span>Leaderboard</span>
           </h1>
           <p className="text-sm text-[#A1A1AA] mt-1">Compete. Improve. Get Recognized.</p>
+          <p className="text-sm text-[var(--mute)] mt-1.5">
+            Your hard work deserves recognition. Compete, learn and climb the ranks.
+          </p>
         </div>
 
         <div className="inline-flex items-center gap-1 p-1 rounded-full border border-[#26282E] bg-[#101010] w-fit">
@@ -72,6 +171,25 @@ export default function StudentLeaderboardPage() {
               {label}
             </button>
           ))}
+        {/* Period Selector */}
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--line)] bg-[var(--panel)] w-fit shadow-xs">
+          {PERIODS.map((p) => {
+            const active = period === p.key;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => handlePeriodChange(p.key)}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
+                  active
+                    ? 'bg-[var(--brand)] text-white shadow-xs'
+                    : 'text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg)]'
+                }`}
+              >
+                {p.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -103,6 +221,23 @@ export default function StudentLeaderboardPage() {
           <p className="text-sm text-red-300">{error}</p>
           <button onClick={loadLeaderboard} className="px-4 py-2 rounded-lg bg-[#0D7F51] text-white text-xs font-medium inline-flex items-center gap-1.5">
             <RefreshCw className="w-3.5 h-3.5" /> Retry
+      {/* Error State */}
+      {error && (
+        <div className="rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50/70 dark:bg-red-950/20 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-red-700 dark:text-red-300">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <span className="text-sm font-medium">{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              loadMainLeaderboard();
+              if (isViewingAllOrSearch) loadAllRankings();
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--panel)] border border-[var(--line)] text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-secondary)] transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Retry
           </button>
         </div>
       ) : loading ? (
@@ -132,6 +267,7 @@ export default function StudentLeaderboardPage() {
                 : isSecond
                 ? 'bg-slate-400 text-black'
                 : 'bg-amber-700 text-white';
+      )}
 
               return (
                 <div
@@ -141,6 +277,8 @@ export default function StudentLeaderboardPage() {
                   <span className={`px-3 py-0.5 rounded-full text-xs font-bold inline-flex items-center gap-1 ${badgeCls}`}>
                     {isFirst && <Crown className="w-3.5 h-3.5" />} #{student.rank} {isFirst ? 'Champion' : isSecond ? 'Runner-up' : 'Third Place'}
                   </span>
+      {/* SECTION B — OVERVIEW STATISTICS */}
+      <LeaderboardStatsCards stats={data?.stats} loading={loading} />
 
                   <div className="flex flex-col items-center gap-2">
                     <Avatar name={student.name} url={student.avatarUrl} size="lg" />
@@ -149,6 +287,14 @@ export default function StudentLeaderboardPage() {
                       <div className="text-xs text-[#A1A1AA]">{student.college || 'Student'}</div>
                     </div>
                   </div>
+      {/* SECTION C — CHAMPIONS PODIUM */}
+      {!error && (
+        <ChampionsPodium
+          top3={top3}
+          currentUserId={currentUserId}
+          loading={loading}
+        />
+      )}
 
                   <div className="grid grid-cols-3 gap-2 w-full pt-3 border-t border-[#26282E] text-xs">
                     <div>
@@ -167,6 +313,23 @@ export default function StudentLeaderboardPage() {
                 </div>
               );
             })}
+      {/* SECTION D & E — RANKING TABLE + PERSONAL RANK CARD */}
+      {!error && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 order-2 lg:order-1">
+            <RankingTable
+              items={tableItems}
+              currentUserId={currentUserId}
+              loading={tableLoading}
+              showAll={showAll}
+              onToggleShowAll={handleToggleShowAll}
+              search={search}
+              onSearchChange={setSearch}
+              page={allData?.page || 1}
+              totalPages={allData?.totalPages || 1}
+              total={allData?.total || 0}
+              onPageChange={setPage}
+            />
           </div>
 
           {/* Bottom 2-Column: Top Rankings Table + Your Rank Card */}
@@ -243,8 +406,18 @@ export default function StudentLeaderboardPage() {
                 Keep Climbing <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </div>
+          <div className="lg:col-span-4 order-1 lg:order-2 lg:sticky lg:top-6">
+            <PersonalRankCard
+              myRank={data?.myRank}
+              nextRank={data?.nextRank}
+              xpToNextRank={data?.xpToNextRank}
+              progressToNextRank={data?.progressToNextRank}
+              totalParticipants={data?.totalParticipants}
+              loading={loading}
+            />
           </div>
         </>
+        </div>
       )}
     </div>
   );
