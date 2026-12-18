@@ -226,7 +226,7 @@ export default function LiveExamPage() {
         </div>
 
         {/* Question Palette */}
-        <aside className="lg:col-span-4 rounded-[15px] border border-[#26282E] bg-[#101010] p-5 space-y-5 h-fit">
+        <aside className="p-6 space-y-5 overflow-y-auto border-t lg:border-t-0 border-[#252525]">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm">Question Palette</h3>
             <span className="text-xs text-muted-foreground">1–{questions.length}</span>
@@ -284,6 +284,7 @@ export default function LiveExamPage() {
             );
           })}
         </aside>
+        </div>
       </div>
 
       {/* Submit Confirmation Modal */}
