@@ -68,7 +68,7 @@ export default function StudentLayout({ children }) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen flex bg-(--bg) text-(--ink) overflow-x-hidden">
+      <div className="min-h-screen flex bg-(--bg) text-(--ink) overflow-x-clip">
         <StudentSidebar
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
