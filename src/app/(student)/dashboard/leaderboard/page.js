@@ -21,7 +21,7 @@ export default function StudentLeaderboardPage() {
       <LeaderboardCard
         title={period === 'week' ? 'Weekly Leaderboard' : period === 'month' ? 'Monthly Leaderboard' : 'PrepYatra Leaderboard'}
         subtitle={`${data.totalParticipants || 0} active students · Earn XP from Easy (+5), Medium (+10), Hard (+15) questions & daily streaks`}
-        rankings={data.rankings || []}
+        rankings={data.leaderboard || data.rankings || []}
         currentUserId={data.myRank?.id || null}
         period={period}
         onPeriodChange={setPeriod}
