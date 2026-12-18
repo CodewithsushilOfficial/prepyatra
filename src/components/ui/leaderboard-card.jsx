@@ -93,8 +93,11 @@ export function LeaderboardCard({
                   <div className="text-xs sm:text-sm font-semibold truncate max-w-[100px] sm:max-w-[140px]">
                     {student.name}
                   </div>
-                  <div className="text-[11px] text-[#A1A1AA] mb-2">
+                  <div className="text-[11px] text-[#A1A1AA] mb-1">
                     {student.totalXp.toLocaleString()} XP
+                  </div>
+                  <div className="text-[10px] text-[#71717A] mb-2">
+                    {student.solvedCount || 0} solved · 🔥 {student.streak || 0}d
                   </div>
                   <div className={`w-full rounded-t-xl flex items-start justify-center pt-2 font-bold text-sm text-[#F5F5F5] ${barColor}`}>
                     {student.rank}
