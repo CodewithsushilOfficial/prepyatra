@@ -123,10 +123,10 @@ export default function LiveExamPage() {
       </header>
 
       {/* Main Content */}
-      <div className="flex-1 max-w-[1320px] w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Question Area */}
-        <div className="lg:col-span-8 rounded-2xl border bg-card p-6 flex flex-col justify-between gap-6">
-        <div className="lg:col-span-8 rounded-[15px] border border-[#26282E] bg-[#101010] p-6 flex flex-col justify-between gap-6">
+      <div className="flex-1 w-full p-4 md:p-8 overflow-y-auto lg:overflow-hidden flex flex-col">
+        <div className="flex-1 w-full border border-[#252525] bg-[#000000] grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] min-h-0">
+          {/* Question Area */}
+          <div className="p-6 md:p-9 flex flex-col justify-between gap-6 lg:border-r lg:border-[#252525] overflow-y-auto">
           <div className="space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
