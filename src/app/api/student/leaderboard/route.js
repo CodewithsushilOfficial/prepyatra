@@ -128,6 +128,8 @@ export async function GET(request) {
             xpToNextRank,
           }
         : null,
+    }, {
+      headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' },
     });
   } catch (err) {
     const isConnError = err?.code === 'P1001' || err?.code === 'P1002';
