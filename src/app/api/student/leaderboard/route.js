@@ -102,7 +102,8 @@ const getCachedRankedStudents = unstable_cache(
 
 export async function GET(request) {
   try {
-    const currentUser = await getSession().catch(() => null);
+    const currentUser = await getSession(request).catch(() => null);
+    const currentUserId = currentUser?.id || currentUser?.userId || null;
 
     const { searchParams } = new URL(request.url);
     const period = searchParams.get('period') || 'all';
@@ -111,7 +112,7 @@ export async function GET(request) {
     const top3 = ranked.slice(0, 3);
     const top10 = ranked.slice(3, 13);
 
-    const myIndex = currentUser ? ranked.findIndex((r) => r.id === currentUser.id) : -1;
+    const myIndex = currentUserId ? ranked.findIndex((r) => r.id === currentUserId) : -1;
     const myEntry = myIndex !== -1 ? ranked[myIndex] : null;
     const nextAbove = myIndex > 0 ? ranked[myIndex - 1] : null;
     const xpToNextRank =
