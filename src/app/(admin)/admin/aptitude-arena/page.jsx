@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trophy, Plus, Trash2, CheckCircle2, EyeOff } from 'lucide-react';
+import { Trophy, Plus, Trash2, Pencil } from 'lucide-react';
 import TechLogo from '@/components/aptitude/TechLogo';
 
 export default function AdminAptitudeArenaPage() {
@@ -14,6 +14,7 @@ export default function AdminAptitudeArenaPage() {
 
   const [newTopic, setNewTopic] = useState({ name: '', categoryId: '', description: '' });
   const [newTest, setNewTest] = useState({ title: '', topicId: '', durationMinutes: 30, totalQuestions: 30, totalMarks: 60 });
+  const [editItem, setEditItem] = useState(null); // { type: 'topic' | 'test' | 'question', data: {...} }
 
   async function loadAll() {
     setLoading(true);
@@ -85,6 +86,26 @@ export default function AdminAptitudeArenaPage() {
     if (!confirm('Delete this question?')) return;
     await fetch(`/api/admin/aptitude/questions?id=${id}`, { method: 'DELETE' });
     loadAll();
+  }
+
+  async function handleSaveEdit(e) {
+    e.preventDefault();
+    if (!editItem) return;
+    const url =
+      editItem.type === 'topic'
+        ? '/api/admin/aptitude/topics'
+        : editItem.type === 'test'
+        ? '/api/admin/aptitude/tests'
+        : '/api/admin/aptitude/questions';
+    const res = await fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(editItem.data),
+    });
+    if (res.ok) {
+      setEditItem(null);
+      loadAll();
+    }
   }
 
   const stats = overview?.stats || {};
@@ -273,6 +294,13 @@ export default function AdminAptitudeArenaPage() {
                       >
                         {t.status}
                       </button>
+                      <button
+                        onClick={() => setEditItem({ type: 'topic', data: { id: t.id, name: t.name, description: t.description || '' } })}
+                        className="p-1.5 text-[#A1A1AA] hover:text-[#F5F5F5] rounded-lg"
+                        title="Edit Topic"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
                       <button onClick={() => handleDeleteTopic(t.id)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
                     </td>
                   </tr>
@@ -341,6 +369,13 @@ export default function AdminAptitudeArenaPage() {
                       >
                         {t.status}
                       </button>
+                      <button
+                        onClick={() => setEditItem({ type: 'test', data: { id: t.id, title: t.title, durationMinutes: t.durationMinutes, totalMarks: t.totalMarks } })}
+                        className="p-1.5 text-[#A1A1AA] hover:text-[#F5F5F5] rounded-lg"
+                        title="Edit Test"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
                       <button onClick={() => handleDeleteTest(t.id)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
                     </td>
                   </tr>
@@ -393,13 +428,113 @@ export default function AdminAptitudeArenaPage() {
                   <td className="p-3 text-muted-foreground">{q.topic?.name}</td>
                   <td className="p-3 text-xs">{q.difficulty}</td>
                   <td className="p-3 font-semibold">{q.correctOption}</td>
-                  <td className="p-3 text-right">
+                  <td className="p-3 text-right space-x-1">
+                    <button
+                      onClick={() => setEditItem({
+                        type: 'question',
+                        data: {
+                          id: q.id,
+                          questionText: q.questionText,
+                          optionA: q.optionA,
+                          optionB: q.optionB,
+                          optionC: q.optionC,
+                          optionD: q.optionD,
+                          correctOption: q.correctOption,
+                          difficulty: q.difficulty,
+                          explanation: q.explanation || '',
+                        },
+                      })}
+                      className="p-1.5 text-[#A1A1AA] hover:text-[#F5F5F5] rounded-lg"
+                      title="Edit Question"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
                     <button onClick={() => handleDeleteQuestion(q.id)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {editItem && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <form onSubmit={handleSaveEdit} className="max-w-lg w-full rounded-2xl border border-[#26282E] bg-[#101010] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg font-bold capitalize">Edit {editItem.type}</h3>
+
+            {editItem.type === 'topic' && (
+              <>
+                <div>
+                  <label className="text-xs text-[#A1A1AA]">Topic Name</label>
+                  <input required value={editItem.data.name} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, name: e.target.value } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm" />
+                </div>
+                <div>
+                  <label className="text-xs text-[#A1A1AA]">Description</label>
+                  <textarea rows={3} value={editItem.data.description} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, description: e.target.value } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm" />
+                </div>
+              </>
+            )}
+
+            {editItem.type === 'test' && (
+              <>
+                <div>
+                  <label className="text-xs text-[#A1A1AA]">Test Title</label>
+                  <input required value={editItem.data.title} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, title: e.target.value } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-[#A1A1AA]">Duration (mins)</label>
+                    <input type="number" required value={editItem.data.durationMinutes} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, durationMinutes: Number(e.target.value) } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-[#A1A1AA]">Total Marks</label>
+                    <input type="number" required value={editItem.data.totalMarks} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, totalMarks: Number(e.target.value) } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm" />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {editItem.type === 'question' && (
+              <>
+                <div>
+                  <label className="text-xs text-[#A1A1AA]">Question Text</label>
+                  <textarea rows={3} required value={editItem.data.questionText} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, questionText: e.target.value } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {['A', 'B', 'C', 'D'].map((k) => (
+                    <div key={k}>
+                      <label className="text-xs text-[#A1A1AA]">Option {k}</label>
+                      <input required value={editItem.data[`option${k}`]} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, [`option${k}`]: e.target.value } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm" />
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-[#A1A1AA]">Correct Option</label>
+                    <select value={editItem.data.correctOption} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, correctOption: e.target.value } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm">
+                      {['A', 'B', 'C', 'D'].map((k) => <option key={k} value={k}>{k}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-[#A1A1AA]">Difficulty</label>
+                    <select value={editItem.data.difficulty} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, difficulty: e.target.value } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm">
+                      {['EASY', 'MEDIUM', 'HARD'].map((d) => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs text-[#A1A1AA]">Explanation</label>
+                  <textarea rows={2} value={editItem.data.explanation} onChange={(e) => setEditItem({ ...editItem, data: { ...editItem.data, explanation: e.target.value } })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#26282E] bg-[#080808] text-sm" />
+                </div>
+              </>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditItem(null)} className="px-4 py-2 rounded-lg border border-[#26282E] text-xs font-medium">Cancel</button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-medium">Save Changes</button>
+            </div>
+          </form>
         </div>
       )}
     </div>
