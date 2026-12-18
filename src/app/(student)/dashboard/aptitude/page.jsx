@@ -153,56 +153,36 @@ export default function AptitudeArenaPage() {
   return (
     <div className="max-w-[1320px] mx-auto px-6 py-7 space-y-7">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[32px] font-bold tracking-tight text-[#F5F5F5] leading-tight">
-            Aptitude Arena
-          </h1>
-          <p className="text-[15px] text-[#A1A1AA] mt-2 max-w-2xl">
-            Timed 30-minute mock tests across {data.summary?.totalTopics || 27} engineering topics ({data.summary?.totalTests || 81} tests · {(data.summary?.totalQuestions || 2430).toLocaleString()}+ curated MCQs). Test your understanding, review explanations, and track your progress.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#101010] border border-[#26282E] text-xs font-medium text-[#F5F5F5] w-fit shrink-0">
-          <Trophy className="w-4 h-4 text-[#16A36A]" />
-          <span>{data.summary?.completedTests || 0} / {data.summary?.totalTests || 81} Tests</span>
-        </div>
+      <div>
+        <h1 className="text-[32px] font-bold tracking-tight text-[#F5F5F5] leading-tight">
+          Aptitude Arena
+        </h1>
+        <p className="text-[15px] text-[#A1A1AA] mt-2 max-w-2xl">
+          Timed 30-minute mock tests across {data.summary?.totalTopics || 27} engineering topics ({data.summary?.totalTests || 81} tests · {(data.summary?.totalQuestions || 2430).toLocaleString()}+ curated MCQs). Test your understanding, review explanations, and track your progress.
+        </p>
       </div>
 
-      {/* Filters & Search Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#101010] border border-[#26282E] w-fit">
+      {/* Filters */}
+      <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#101010] border border-[#26282E] w-fit">
+        <button
+          onClick={() => setActiveCat('all')}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${
+            activeCat === 'all' ? 'bg-[#22242A] text-[#F5F5F5]' : 'text-[#A1A1AA] hover:text-[#F5F5F5]'
+          }`}
+        >
+          All
+        </button>
+        {(data.categories || []).map((c) => (
           <button
-            onClick={() => setActiveCat('all')}
+            key={c.id}
+            onClick={() => setActiveCat(c.slug)}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${
-              activeCat === 'all' ? 'bg-[#22242A] text-[#F5F5F5]' : 'text-[#A1A1AA] hover:text-[#F5F5F5]'
+              activeCat === c.slug ? 'bg-[#22242A] text-[#F5F5F5]' : 'text-[#A1A1AA] hover:text-[#F5F5F5]'
             }`}
           >
-            All
+            {c.name}
           </button>
-          {(data.categories || []).map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setActiveCat(c.slug)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${
-                activeCat === c.slug ? 'bg-[#22242A] text-[#F5F5F5]' : 'text-[#A1A1AA] hover:text-[#F5F5F5]'
-              }`}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search topics..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#101010] border border-[#26282E] text-[#F5F5F5] placeholder:text-[#71717A] focus:outline-none focus:border-[#3A3D45]"
-          />
-        </div>
+        ))}
       </div>
 
       {/* Topic Cards Grid */}
@@ -248,7 +228,7 @@ export default function AptitudeArenaPage() {
                         cy="18"
                         r="15"
                         fill="none"
-                        stroke="#16A36A"
+                        stroke="#f97316"
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         strokeDasharray={`${(topic.completionPct / 100) * 94.2} 94.2`}

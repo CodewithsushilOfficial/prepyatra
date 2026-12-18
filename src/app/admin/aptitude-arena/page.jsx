@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trophy, Plus, Trash2, BookOpen, FileQuestion, Layers, CheckCircle2 } from 'lucide-react';
+import { Trophy, Plus, Trash2, CheckCircle2, EyeOff } from 'lucide-react';
+import TechLogo from '@/components/aptitude/TechLogo';
 
 export default function AdminAptitudeArenaPage() {
   const [tab, setTab] = useState('overview');
@@ -170,11 +171,30 @@ export default function AdminAptitudeArenaPage() {
               <tbody className="divide-y">
                 {(topicsData.topics || []).map((t) => (
                   <tr key={t.id}>
-                    <td className="p-3 font-medium">{t.name}</td>
+                    <td className="p-3 font-medium flex items-center gap-2.5">
+                      <span className="w-7 h-7 rounded-lg bg-muted/40 border flex items-center justify-center shrink-0">
+                        <TechLogo slug={t.slug} />
+                      </span>
+                      {t.name}
+                    </td>
                     <td className="p-3 text-muted-foreground">{t.category?.name}</td>
                     <td className="p-3">{t._count?.tests || 0}</td>
                     <td className="p-3">{t._count?.questions || 0}</td>
-                    <td className="p-3 text-right">
+                    <td className="p-3 text-right space-x-1">
+                      <button
+                        onClick={async () => {
+                          await fetch('/api/admin/aptitude/topics', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: t.id, status: t.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED' }),
+                          });
+                          loadAll();
+                        }}
+                        className={`px-2 py-1 rounded text-xs font-medium ${t.status === 'PUBLISHED' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}
+                        title="Toggle Publish"
+                      >
+                        {t.status}
+                      </button>
                       <button onClick={() => handleDeleteTopic(t.id)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
                     </td>
                   </tr>
@@ -229,7 +249,20 @@ export default function AdminAptitudeArenaPage() {
                     <td className="p-3">{t.durationMinutes}m</td>
                     <td className="p-3">{t._count?.testQuestions || t.totalQuestions}</td>
                     <td className="p-3">{t._count?.attempts || 0}</td>
-                    <td className="p-3 text-right">
+                    <td className="p-3 text-right space-x-1">
+                      <button
+                        onClick={async () => {
+                          await fetch('/api/admin/aptitude/tests', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: t.id, status: t.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED' }),
+                          });
+                          loadAll();
+                        }}
+                        className={`px-2 py-1 rounded text-xs font-medium ${t.status === 'PUBLISHED' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}
+                      >
+                        {t.status}
+                      </button>
                       <button onClick={() => handleDeleteTest(t.id)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
                     </td>
                   </tr>
