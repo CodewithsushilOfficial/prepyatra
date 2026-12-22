@@ -51,6 +51,7 @@ model User {
 
   @@index([email])
   @@index([role])
+  @@index([role, status])
   @@map("users")
 }
 
@@ -774,6 +775,7 @@ model StudentQuestionProgress {
   @@unique([userId, questionId])
   @@index([userId])
   @@index([questionId])
+  @@index([userId, status, solvedAt])
   @@map("student_question_progress")
 }
 
