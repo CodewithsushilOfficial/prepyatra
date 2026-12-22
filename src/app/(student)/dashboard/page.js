@@ -107,7 +107,7 @@ export default function StudentDashboardPage() {
 
         <Link
           href={continueHref}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-(--pri) hover:bg-(--pri-hover) text-black font-semibold text-xs px-4 py-2.5 transition-colors shrink-0"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-dark)] text-white font-semibold text-xs px-4 py-2.5 transition-colors shrink-0"
         >
           <BookOpen className="h-4 w-4" />
           Continue Learning

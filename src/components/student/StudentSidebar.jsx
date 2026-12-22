@@ -19,6 +19,7 @@ import {
   Mail,
   StickyNote,
   FileText,
+  BrainCircuit,
   Bookmark,
   TrendingUp,
   Trophy,
@@ -59,12 +60,12 @@ const groups = [
   {
     label: 'RESOURCES',
     items: [
-      { href: '/dashboard/aptitude', label: 'Aptitude Arena', icon: FileText },
+      { href: '/dashboard/aptitude', label: 'Aptitude Arena', icon: BrainCircuit },
       { href: '/dashboard/role-wise', label: 'Role Wise', icon: Briefcase },
       { href: '/dashboard/interview-questions', label: 'Interview Questions', icon: MessageSquareCode },
       { href: '/dashboard/hr-questions', label: 'HR Questions', icon: Users },
       { href: '/dashboard/cold-email-templates', label: 'Cold Email Templates', icon: Mail },
-      { href: '/dashboard/notes', label: 'Cool Notes', icon: StickyNote },
+      { href: '/dashboard/notes', label: 'Notes', icon: StickyNote },
       { href: '/dashboard/resume-templates', label: 'Resume Templates', icon: FileText },
     ],
   },
@@ -109,7 +110,7 @@ export default function StudentSidebar({ open, onClose, collapsed = false, onTog
           {isCollapsed ? (
             <Link
               href="/dashboard"
-              className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-(--pri) text-black font-display font-extrabold text-sm"
+              className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand)] text-white font-display font-extrabold text-sm"
               title="PrepYatra Dashboard"
             >
               P

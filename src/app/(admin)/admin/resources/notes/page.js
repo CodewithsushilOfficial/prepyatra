@@ -91,7 +91,7 @@ export default function AdminNotesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <PageHeader title="Cool Notes" description="Manage study notes, thumbnails, and Google Drive PDF links." />
+        <PageHeader title="Notes" description="Manage study notes, thumbnails, and Google Drive PDF links." />
         <button
           type="button"
           onClick={() => setModal({ title: '', category: 'SQL', attachmentUrl: '', content: '' })}

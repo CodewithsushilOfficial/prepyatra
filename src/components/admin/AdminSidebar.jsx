@@ -88,7 +88,7 @@ const ADMIN_GROUPS = [
       { href: '/admin/resources/interview-questions', label: 'Interview Questions', icon: MessageSquare, permission: 'resources.manage' },
       { href: '/admin/resources/hr-questions', label: 'HR Questions', icon: UserCheck, permission: 'resources.manage' },
       { href: '/admin/resources/email-templates', label: 'Cold Email Templates', icon: Mail, permission: 'resources.manage' },
-      { href: '/admin/resources/notes', label: 'Cool Notes', icon: StickyNote, permission: 'resources.manage' },
+      { href: '/admin/resources/notes', label: 'Notes', icon: StickyNote, permission: 'resources.manage' },
       { href: '/admin/resources/resume-templates', label: 'Resume Templates', icon: FileBadge, permission: 'resources.manage' },
       { href: '/admin/aptitude-arena', label: 'Aptitude Arena', icon: FileBadge, permission: 'resources.manage' },
     ],

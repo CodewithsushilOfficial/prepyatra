@@ -174,7 +174,7 @@ export default async function PreparationPage() {
           icon: Mail,
         },
         {
-          title: 'Cool Notes',
+          title: 'Notes',
           description: 'Concise revision notes and cheat sheets.',
           href: '/dashboard/notes',
           count: notesCount,

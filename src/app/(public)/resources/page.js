@@ -7,7 +7,7 @@ const resources = [
   { title: 'Interview Questions', desc: 'Company-specific and topic-wise technical Q&A.', href: '/dashboard/interview-questions' },
   { title: 'HR Questions', desc: 'Behavioral questions with suggested answers and tips.', href: '/dashboard/hr-questions' },
   { title: 'Cold Email Templates', desc: 'Ready-to-use referral and outreach templates.', href: '/dashboard/cold-email-templates' },
-  { title: 'Cool Notes', desc: 'Concise revision notes and cheat sheets.', href: '/dashboard/notes' },
+  { title: 'Notes', desc: 'Concise revision notes and cheat sheets.', href: '/dashboard/notes' },
   { title: 'Resume Templates', desc: 'ATS-friendly resume templates for tech roles.', href: '/dashboard/resume-templates' },
 ];
 

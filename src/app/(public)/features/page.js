@@ -16,7 +16,7 @@ const FEATURES = [
   { title: 'Interview Questions', desc: 'Most asked technical interview questions by topic and company.', href: '/dashboard/interview-questions', icon: MessageSquareCode },
   { title: 'HR Questions', desc: 'Behavioral and HR interview questions with structured answer guides.', href: '/dashboard/hr-questions', icon: Users },
   { title: 'Cold Email Templates', desc: 'Proven referral and recruiter outreach templates.', href: '/dashboard/cold-email-templates', icon: Mail },
-  { title: 'Cool Notes', desc: 'Concise revision notes for last-minute interview prep.', href: '/dashboard/notes', icon: StickyNote },
+  { title: 'Notes', desc: 'Concise revision notes for last-minute interview prep.', href: '/dashboard/notes', icon: StickyNote },
   { title: 'Resume Templates', desc: 'ATS-friendly resume templates ready to preview and download.', href: '/dashboard/resume-templates', icon: FileText },
   { title: 'Student Leaderboard', desc: 'Compete with peers, earn XP, maintain daily streaks, and climb the rankings.', href: '/leaderboard', icon: Award },
 ];

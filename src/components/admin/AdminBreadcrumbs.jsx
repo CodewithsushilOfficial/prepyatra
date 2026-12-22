@@ -34,7 +34,7 @@ const SEGMENT_LABELS = {
   'interview-questions': 'Interview Questions',
   'hr-questions': 'HR Questions',
   'email-templates': 'Cold Email Templates',
-  notes: 'Cool Notes',
+  notes: 'Notes',
   'resume-templates': 'Resume Templates',
   users: 'Students & Users',
   activity: 'Activity',
