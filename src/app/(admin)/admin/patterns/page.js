@@ -1,8 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { Plus, Search, GitBranch, X } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   Plus,
@@ -40,26 +37,16 @@ export default function AdminPatternsPage() {
   const [patterns, setPatterns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    name: '',
-    description: '',
-    displayOrder: 0,
-    status: 'PUBLISHED',
-  });
   const [difficulty, setDifficulty] = useState('ALL');
   const [openPatterns, setOpenPatterns] = useState({});
   const [patternQuestions, setPatternQuestions] = useState({});
   const [loadingQuestions, setLoadingQuestions] = useState({});
 
-  // Pattern modal
   const [patternModalOpen, setPatternModalOpen] = useState(false);
   const [editingPattern, setEditingPattern] = useState(null);
   const [patternForm, setPatternForm] = useState(EMPTY_PATTERN_FORM);
   const [savingPattern, setSavingPattern] = useState(false);
 
-  // Question modal
   const [questionModalOpen, setQuestionModalOpen] = useState(false);
   const [activePatternId, setActivePatternId] = useState(null);
   const [editingQuestion, setEditingQuestion] = useState(null);
@@ -68,22 +55,37 @@ export default function AdminPatternsPage() {
 
   const { addToast } = useToast();
 
-  async function loadPatterns(q = search) {
+  const fetchPatternQuestions = useCallback(
+    async (patternId) => {
+      setLoadingQuestions((prev) => ({ ...prev, [patternId]: true }));
+      try {
+        const res = await fetch(`/api/admin/patterns/${patternId}`);
+        const json = await res.json();
+        if (res.ok) {
+          setPatternQuestions((prev) => ({
+            ...prev,
+            [patternId]: json.questions || [],
+          }));
+        }
+      } catch {
+        addToast('Failed to load pattern questions', 'error');
+      } finally {
+        setLoadingQuestions((prev) => ({ ...prev, [patternId]: false }));
+      }
+    },
+    [addToast]
+  );
+
   const loadPatterns = useCallback(async () => {
     setLoading(true);
     try {
-      const url = q.trim()
-        ? `/api/admin/modules/patterns?search=${encodeURIComponent(q.trim())}`
-        : '/api/admin/modules/patterns';
-      const res = await fetch(url);
       const res = await fetch('/api/admin/modules/patterns');
       const json = await res.json();
-      setPatterns(json.items || []);
       const list = json.items || [];
       setPatterns(list);
-      if (list.length > 0 && Object.keys(openPatterns).length === 0) {
+      if (list.length > 0) {
         const firstId = list[0].id;
-        setOpenPatterns({ [firstId]: true });
+        setOpenPatterns((prev) => (Object.keys(prev).length === 0 ? { [firstId]: true } : prev));
         fetchPatternQuestions(firstId);
       }
     } catch {
@@ -91,29 +93,11 @@ export default function AdminPatternsPage() {
     } finally {
       setLoading(false);
     }
-  }, [addToast]);
+  }, [addToast, fetchPatternQuestions]);
 
   useEffect(() => {
     loadPatterns();
   }, [loadPatterns]);
-
-  async function fetchPatternQuestions(patternId) {
-    setLoadingQuestions((prev) => ({ ...prev, [patternId]: true }));
-    try {
-      const res = await fetch(`/api/admin/patterns/${patternId}`);
-      const json = await res.json();
-      if (res.ok) {
-        setPatternQuestions((prev) => ({
-          ...prev,
-          [patternId]: json.questions || [],
-        }));
-      }
-    } catch {
-      addToast('Failed to load pattern questions', 'error');
-    } finally {
-      setLoadingQuestions((prev) => ({ ...prev, [patternId]: false }));
-    }
-  }
 
   function togglePattern(patternId) {
     setOpenPatterns((prev) => {
@@ -127,10 +111,7 @@ export default function AdminPatternsPage() {
 
   function openCreatePattern() {
     setEditingPattern(null);
-    setPatternForm({
-      ...EMPTY_PATTERN_FORM,
-      displayOrder: patterns.length + 1,
-    });
+    setPatternForm({ ...EMPTY_PATTERN_FORM, displayOrder: patterns.length + 1 });
     setPatternModalOpen(true);
   }
 
@@ -184,14 +165,7 @@ export default function AdminPatternsPage() {
   async function handleDeletePattern(pattern) {
     if (!confirm(`Delete pattern "${pattern.name}"?`)) return;
     try {
-      const res = await fetch(`/api/admin/patterns/${pattern.id}`, {
-        method: 'DELETE',
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to create pattern');
-      addToast('Pattern created', 'success');
-      setModalOpen(false);
-      setForm({ name: '', description: '', displayOrder: 0, status: 'PUBLISHED' });
+      const res = await fetch(`/api/admin/patterns/${pattern.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete pattern');
       addToast('Pattern deleted', 'success');
       loadPatterns();
@@ -204,10 +178,7 @@ export default function AdminPatternsPage() {
     setActivePatternId(patternId);
     setEditingQuestion(null);
     const existing = patternQuestions[patternId] || [];
-    setQuestionForm({
-      ...EMPTY_QUESTION_FORM,
-      displayOrder: existing.length + 1,
-    });
+    setQuestionForm({ ...EMPTY_QUESTION_FORM, displayOrder: existing.length + 1 });
     setQuestionModalOpen(true);
   }
 
@@ -248,11 +219,7 @@ export default function AdminPatternsPage() {
         const res = await fetch('/api/admin/questions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...questionForm,
-            slug,
-            patternIds: [activePatternId],
-          }),
+          body: JSON.stringify({ ...questionForm, slug, patternIds: [activePatternId] }),
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Failed to create question');
@@ -264,7 +231,6 @@ export default function AdminPatternsPage() {
     } catch (err) {
       addToast(err.message, 'error');
     } finally {
-      setSaving(false);
       setSavingQuestion(false);
     }
   }
@@ -272,9 +238,7 @@ export default function AdminPatternsPage() {
   async function handleDeleteQuestion(patternId, q) {
     if (!confirm(`Delete question "${q.title}"?`)) return;
     try {
-      const res = await fetch(`/api/admin/questions/${q.id}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(`/api/admin/questions/${q.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete question');
       addToast('Question deleted', 'success');
       await fetchPatternQuestions(patternId);
@@ -296,10 +260,8 @@ export default function AdminPatternsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-(--ink)">20 DSA Patterns</h1>
           <h1 className="font-display text-2xl font-extrabold text-(--ink) flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-[var(--brand-light)] text-[var(--brand)] flex items-center justify-center shrink-0">
               <GitBranch className="w-4 h-4" />
@@ -307,31 +269,10 @@ export default function AdminPatternsPage() {
             20 DSA Patterns
           </h1>
           <p className="text-sm text-(--mute) mt-1">
-            Click any pattern to view, edit, or delete its questions.
             Click any pattern to view, add, edit, or delete its questions.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="h-3.5 w-3.5 text-(--mute) absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search patterns..."
-              className="h-9 w-52 rounded-xl border border-(--line) bg-(--panel) pl-8 pr-3 text-xs text-(--ink) focus:outline-none focus:border-(--pri)"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-(--pri) hover:bg-(--pri-hover) px-4 py-2 text-xs font-semibold text-black transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Pattern
-          </button>
-        </div>
         <button
           type="button"
           onClick={openCreatePattern}
@@ -342,7 +283,6 @@ export default function AdminPatternsPage() {
         </button>
       </div>
 
-      {/* Filters */}
       <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="h-4 w-4 text-(--mute) absolute left-3 top-1/2 -translate-y-1/2" />
@@ -371,13 +311,8 @@ export default function AdminPatternsPage() {
             </button>
           ))}
         </div>
-      ) : patterns.length === 0 ? (
-        <div className="rounded-xl border border-(--line) bg-(--panel) p-10 text-center text-sm text-(--mute)">
-          No patterns found.
-        </div>
       </Card>
 
-      {/* Accordion List */}
       {loading ? (
         <CardGridSkeleton count={6} />
       ) : filteredPatterns.length === 0 ? (
@@ -386,15 +321,6 @@ export default function AdminPatternsPage() {
           description="Create a new DSA pattern or adjust your search."
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {patterns.map((p) => (
-            <Link key={p.id} href={`/admin/patterns/${p.id}`} className="group">
-              <div className="h-full rounded-xl border border-(--line) bg-(--panel) p-5 hover:border-(--pri) transition-colors flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="h-8 w-8 rounded-lg bg-(--pri)/15 flex items-center justify-center shrink-0">
-                        <GitBranch className="h-4 w-4 text-(--pri)" />
         <div className="space-y-3">
           {filteredPatterns.map((pattern) => {
             const isOpen = Boolean(openPatterns[pattern.id]);
@@ -414,11 +340,7 @@ export default function AdminPatternsPage() {
                     className="flex-1 flex items-center gap-3 text-left min-w-0"
                   >
                     <div className="w-9 h-9 rounded-xl bg-[var(--brand-light)] text-[var(--brand)] flex items-center justify-center shrink-0">
-                      {isOpen ? (
-                        <ChevronUp className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
+                      {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -432,18 +354,10 @@ export default function AdminPatternsPage() {
                           {qCount} {qCount === 1 ? 'question' : 'questions'}
                         </span>
                       </div>
-                      <h2 className="font-display text-sm font-bold text-(--ink) group-hover:text-(--pri-t) transition-colors truncate">
-                        {p.name}
-                      </h2>
                       {pattern.description && (
-                        <p className="text-xs text-(--mute) mt-0.5 line-clamp-1">
-                          {pattern.description}
-                        </p>
+                        <p className="text-xs text-(--mute) mt-0.5 line-clamp-1">{pattern.description}</p>
                       )}
                     </div>
-                    <span className="rounded-full border border-(--line) bg-(--bg-secondary) px-2 py-0.5 text-[10px] font-semibold text-(--mute) shrink-0">
-                      {p.status}
-                    </span>
                   </button>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -485,10 +399,7 @@ export default function AdminPatternsPage() {
                     {loadingQuestions[pattern.id] ? (
                       <div className="space-y-2">
                         {[1, 2, 3].map((i) => (
-                          <div
-                            key={i}
-                            className="h-11 rounded-xl bg-(--panel) animate-pulse"
-                          />
+                          <div key={i} className="h-11 rounded-xl bg-(--panel) animate-pulse" />
                         ))}
                       </div>
                     ) : questions.length === 0 ? (
@@ -511,44 +422,22 @@ export default function AdminPatternsPage() {
                           <tbody className="divide-y divide-(--line)">
                             {questions.map((q, idx) => (
                               <tr key={q.id} className="hover:bg-(--bg)/60 transition-colors">
-                                <td className="py-3 pl-4 pr-2 text-xs font-semibold text-(--mute)">
-                                  {idx + 1}
-                                </td>
-                                <td className="py-3 px-3 font-medium text-(--ink)">
-                                  {q.title}
-                                </td>
+                                <td className="py-3 pl-4 pr-2 text-xs font-semibold text-(--mute)">{idx + 1}</td>
+                                <td className="py-3 px-3 font-medium text-(--ink)">{q.title}</td>
                                 <td className="py-3 px-3">
                                   <div className="flex items-center gap-2">
                                     {q.leetcodeUrl && (
-                                      <a
-                                        href={q.leetcodeUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-(--mute) hover:text-(--ink)"
-                                        title="LeetCode"
-                                      >
+                                      <a href={q.leetcodeUrl} target="_blank" rel="noreferrer" title="LeetCode">
                                         <PlatformIcon platform="leetcode" className="w-4 h-4" />
                                       </a>
                                     )}
                                     {q.gfgUrl && (
-                                      <a
-                                        href={q.gfgUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-(--mute) hover:text-(--ink)"
-                                        title="GeeksforGeeks"
-                                      >
+                                      <a href={q.gfgUrl} target="_blank" rel="noreferrer" title="GeeksforGeeks">
                                         <PlatformIcon platform="gfg" className="w-4 h-4" />
                                       </a>
                                     )}
                                     {q.youtubeUrl && (
-                                      <a
-                                        href={q.youtubeUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-(--mute) hover:text-(--ink)"
-                                        title="YouTube"
-                                      >
+                                      <a href={q.youtubeUrl} target="_blank" rel="noreferrer" title="YouTube">
                                         <ExternalLink className="w-3.5 h-3.5" />
                                       </a>
                                     )}
@@ -567,9 +456,7 @@ export default function AdminPatternsPage() {
                                     {q.difficulty}
                                   </Badge>
                                 </td>
-                                <td className="py-3 px-3 text-xs text-(--mute)">
-                                  {q.status}
-                                </td>
+                                <td className="py-3 px-3 text-xs text-(--mute)">{q.status}</td>
                                 <td className="py-3 pl-3 pr-4 text-right">
                                   <div className="inline-flex items-center gap-1">
                                     <button
@@ -602,8 +489,8 @@ export default function AdminPatternsPage() {
             );
           })}
         </div>
+      )}
 
-      {/* Pattern Modal */}
       {patternModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl border border-(--line) bg-(--panel) p-6 space-y-4 shadow-xl">
@@ -613,57 +500,36 @@ export default function AdminPatternsPage() {
               </h3>
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
-                className="p-1 text-(--mute) hover:text-(--ink)"
                 onClick={() => setPatternModalOpen(false)}
                 className="p-1.5 rounded-lg text-(--mute) hover:text-(--ink)"
               >
-                <X className="h-4 w-4" />
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-
             <form onSubmit={handleSavePattern} className="space-y-3">
               <div>
-                <label className="block font-semibold text-(--ink) mb-1">Pattern Name</label>
-                <label className="block text-xs font-medium text-(--mute) mb-1">
-                  Pattern Name
-                </label>
+                <label className="block text-xs font-medium text-(--mute) mb-1">Pattern Name</label>
                 <input
                   type="text"
                   required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
                   value={patternForm.name}
                   onChange={(e) => setPatternForm({ ...patternForm, name: e.target.value })}
                   className="w-full h-9 rounded-xl border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
-                  placeholder="e.g. Sliding Window"
-                  className="h-9 w-full rounded-lg border border-(--line) bg-(--bg) px-3 text-(--ink)"
                 />
               </div>
-
               <div>
-                <label className="block font-semibold text-(--ink) mb-1">Display Order</label>
-                <label className="block text-xs font-medium text-(--mute) mb-1">
-                  Description
-                </label>
+                <label className="block text-xs font-medium text-(--mute) mb-1">Description</label>
                 <textarea
                   rows={3}
                   value={patternForm.description}
-                  onChange={(e) =>
-                    setPatternForm({ ...patternForm, description: e.target.value })
-                  }
+                  onChange={(e) => setPatternForm({ ...patternForm, description: e.target.value })}
                   className="w-full rounded-xl border border-(--line) bg-(--bg) p-3 text-sm text-(--ink)"
-                  placeholder="Brief overview of this pattern..."
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-(--mute) mb-1">
-                    Display Order
-                  </label>
+                  <label className="block text-xs font-medium text-(--mute) mb-1">Display Order</label>
                   <input
                     type="number"
                     value={patternForm.displayOrder}
@@ -674,9 +540,7 @@ export default function AdminPatternsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-(--mute) mb-1">
-                    Status
-                  </label>
+                  <label className="block text-xs font-medium text-(--mute) mb-1">Status</label>
                   <select
                     value={patternForm.status}
                     onChange={(e) => setPatternForm({ ...patternForm, status: e.target.value })}
@@ -687,7 +551,6 @@ export default function AdminPatternsPage() {
                   </select>
                 </div>
               </div>
-
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -709,7 +572,6 @@ export default function AdminPatternsPage() {
         </div>
       )}
 
-      {/* Question Modal */}
       {questionModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-2xl border border-(--line) bg-(--panel) p-6 space-y-4 shadow-xl">
@@ -728,33 +590,21 @@ export default function AdminPatternsPage() {
 
             <form onSubmit={handleSaveQuestion} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-(--mute) mb-1">
-                  Question Title
-                </label>
+                <label className="block text-xs font-medium text-(--mute) mb-1">Question Title</label>
                 <input
-                  type="number"
-                  value={form.displayOrder}
-                  onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })}
-                  className="h-9 w-full rounded-lg border border-(--line) bg-(--bg) px-3 text-(--ink)"
                   type="text"
                   required
                   value={questionForm.title}
                   onChange={(e) => setQuestionForm({ ...questionForm, title: e.target.value })}
                   className="w-full h-9 rounded-xl border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
-                  placeholder="e.g. Maximum Sum Subarray of Size K"
                 />
               </div>
-
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-(--mute) mb-1">
-                    Difficulty
-                  </label>
+                  <label className="block text-xs font-medium text-(--mute) mb-1">Difficulty</label>
                   <select
                     value={questionForm.difficulty}
-                    onChange={(e) =>
-                      setQuestionForm({ ...questionForm, difficulty: e.target.value })
-                    }
+                    onChange={(e) => setQuestionForm({ ...questionForm, difficulty: e.target.value })}
                     className="w-full h-9 rounded-xl border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                   >
                     <option value="EASY">EASY</option>
@@ -763,14 +613,10 @@ export default function AdminPatternsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-(--mute) mb-1">
-                    Status
-                  </label>
+                  <label className="block text-xs font-medium text-(--mute) mb-1">Status</label>
                   <select
                     value={questionForm.status}
-                    onChange={(e) =>
-                      setQuestionForm({ ...questionForm, status: e.target.value })
-                    }
+                    onChange={(e) => setQuestionForm({ ...questionForm, status: e.target.value })}
                     className="w-full h-9 rounded-xl border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                   >
                     <option value="PUBLISHED">PUBLISHED</option>
@@ -778,72 +624,49 @@ export default function AdminPatternsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-(--mute) mb-1">
-                    Order
-                  </label>
+                  <label className="block text-xs font-medium text-(--mute) mb-1">Order</label>
                   <input
                     type="number"
                     value={questionForm.displayOrder}
                     onChange={(e) =>
-                      setQuestionForm({
-                        ...questionForm,
-                        displayOrder: Number(e.target.value),
-                      })
+                      setQuestionForm({ ...questionForm, displayOrder: Number(e.target.value) })
                     }
                     className="w-full h-9 rounded-xl border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                   />
                 </div>
               </div>
-
               <div>
-                <label className="block text-xs font-medium text-(--mute) mb-1">
-                  LeetCode URL
-                </label>
+                <label className="block text-xs font-medium text-(--mute) mb-1">LeetCode URL</label>
                 <input
                   type="url"
                   value={questionForm.leetcodeUrl}
-                  onChange={(e) =>
-                    setQuestionForm({ ...questionForm, leetcodeUrl: e.target.value })
-                  }
+                  onChange={(e) => setQuestionForm({ ...questionForm, leetcodeUrl: e.target.value })}
                   className="w-full h-9 rounded-xl border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
-                  placeholder="https://leetcode.com/problems/..."
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-(--mute) mb-1">
-                    GFG URL
-                  </label>
+                  <label className="block text-xs font-medium text-(--mute) mb-1">GFG URL</label>
                   <input
                     type="url"
                     value={questionForm.gfgUrl}
-                    onChange={(e) =>
-                      setQuestionForm({ ...questionForm, gfgUrl: e.target.value })
-                    }
+                    onChange={(e) => setQuestionForm({ ...questionForm, gfgUrl: e.target.value })}
                     className="w-full h-9 rounded-xl border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-(--mute) mb-1">
-                    YouTube URL
-                  </label>
+                  <label className="block text-xs font-medium text-(--mute) mb-1">YouTube URL</label>
                   <input
                     type="url"
                     value={questionForm.youtubeUrl}
-                    onChange={(e) =>
-                      setQuestionForm({ ...questionForm, youtubeUrl: e.target.value })
-                    }
+                    onChange={(e) => setQuestionForm({ ...questionForm, youtubeUrl: e.target.value })}
                     className="w-full h-9 rounded-xl border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                   />
                 </div>
               </div>
-
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-(--line) px-4 py-2 font-semibold text-(--mute)"
                   onClick={() => setQuestionModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-(--line) text-xs font-semibold text-(--ink)"
                 >
@@ -851,17 +674,10 @@ export default function AdminPatternsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-(--pri) px-4 py-2 font-semibold text-black disabled:opacity-50"
                   disabled={savingQuestion}
                   className="px-4 py-2 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-dark)] text-xs font-semibold text-white disabled:opacity-50"
                 >
-                  {saving ? 'Creating...' : 'Create Pattern'}
-                  {savingQuestion
-                    ? 'Saving...'
-                    : editingQuestion
-                    ? 'Save Changes'
-                    : 'Add Question'}
+                  {savingQuestion ? 'Saving...' : editingQuestion ? 'Save Changes' : 'Add Question'}
                 </button>
               </div>
             </form>
