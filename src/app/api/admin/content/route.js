@@ -1,4 +1,4 @@
-puimport { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/permissions';
 import { generateUniqueSlug, recordContentRevision } from '@/lib/cms';

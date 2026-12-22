@@ -91,17 +91,12 @@ export default function AdminPatternsPage() {
     } finally {
       setLoading(false);
     }
-  }
   }, [addToast]);
 
   useEffect(() => {
-    const timer = setTimeout(() => loadPatterns(search), 200);
-    return () => clearTimeout(timer);
-  }, [search]);
     loadPatterns();
   }, [loadPatterns]);
 
-  async function handleCreate(e) {
   async function fetchPatternQuestions(patternId) {
     setLoadingQuestions((prev) => ({ ...prev, [patternId]: true }));
     try {
@@ -152,17 +147,8 @@ export default function AdminPatternsPage() {
 
   async function handleSavePattern(e) {
     e.preventDefault();
-    setSaving(true);
     setSavingPattern(true);
     try {
-      const slug = form.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-      const res = await fetch('/api/admin/modules/patterns', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, slug }),
       if (editingPattern) {
         const res = await fetch(`/api/admin/patterns/${editingPattern.id}`, {
           method: 'PATCH',
@@ -356,10 +342,6 @@ export default function AdminPatternsPage() {
         </button>
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-32 rounded-xl border border-(--line) bg-(--panel)" />
       {/* Filters */}
       <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
@@ -482,16 +464,7 @@ export default function AdminPatternsPage() {
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  {p.description && (
-                    <p className="text-xs text-(--mute) line-clamp-2">{p.description}</p>
-                  )}
                 </div>
-                <p className="mt-3 pt-2.5 border-t border-(--line) text-xs text-(--mute)">
-                  Order: {p.displayOrder}
-                </p>
-              </div>
-            </Link>
-          ))}
 
                 {isOpen && (
                   <div className="border-t border-(--line) bg-(--bg)/50 p-4 sm:p-5 space-y-4">
@@ -629,13 +602,7 @@ export default function AdminPatternsPage() {
             );
           })}
         </div>
-      )}
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl border border-(--line) bg-(--panel) p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-(--line) pb-3">
-              <h2 className="font-display text-base font-bold text-(--ink)">Add Pattern</h2>
       {/* Pattern Modal */}
       {patternModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -655,7 +622,7 @@ export default function AdminPatternsPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCreate} className="space-y-3 text-xs">
+
 
             <form onSubmit={handleSavePattern} className="space-y-3">
               <div>
@@ -829,12 +796,6 @@ export default function AdminPatternsPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-(--ink) mb-1">Description</label>
-                <textarea
-                  rows={3}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-lg border border-(--line) bg-(--bg) p-2.5 text-(--ink)"
                 <label className="block text-xs font-medium text-(--mute) mb-1">
                   LeetCode URL
                 </label>
@@ -848,7 +809,6 @@ export default function AdminPatternsPage() {
                   placeholder="https://leetcode.com/problems/..."
                 />
               </div>
-              <div className="pt-2 flex justify-end gap-2">
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
