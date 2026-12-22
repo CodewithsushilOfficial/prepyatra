@@ -1,6 +1,9 @@
 'use client';
 
+import { useState } from 'react';
+
 export default function LeaderboardAvatar({ name, url, size = 'md', ringClass = '' }) {
+  const [imgError, setImgError] = useState(false);
   const sizeMap = {
     sm: 'w-8 h-8 text-xs',
     md: 'w-10 h-10 text-xs',
@@ -20,10 +23,12 @@ export default function LeaderboardAvatar({ name, url, size = 'md', ringClass = 
     <div
       className={`${sizeMap[size] || sizeMap.md} ${ringClass} rounded-full border border-[var(--line)] bg-[var(--brand-light)] text-[var(--brand)] flex items-center justify-center font-bold shrink-0 overflow-hidden select-none`}
     >
-      {url ? (
+      {url && !imgError ? (
         <img
           src={url}
           alt={name || 'Student'}
+          referrerPolicy="no-referrer"
+          onError={() => setImgError(true)}
           className="w-full h-full object-cover"
         />
       ) : (
